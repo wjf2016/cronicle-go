@@ -1,0 +1,23 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+cmd = "go build -tags dev -o ./tmp/cronicle-dev.exe ./cmd/cronicle"
+entrypoint = ["./tmp/cronicle-dev.exe"]
+args_bin = ["--no-open", "--debug", "--data-dir", "./dev_data"]
+delay = 300
+include_ext = ["go", "yaml", "yml"]
+exclude_dir = [
+  "frontend",
+  "dist",
+  "data",
+  "dev_data",
+  "logs",
+  "queue",
+  "tmp",
+  "docs",
+]
+stop_on_error = true
+
+[misc]
+clean_on_exit = true
