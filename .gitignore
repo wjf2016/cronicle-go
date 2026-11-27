@@ -2,10 +2,10 @@
 cronicle.yaml
 cronicle.yml
 config.json
-data/
-logs/
-queue/
-dev_data/
+/data/
+/logs/
+/queue/
+/dev_data/
 
 # ===== 构建产物 =====
 dist/
