@@ -58,6 +58,7 @@ web_hook_text_templates:
     job_launch_failure: 'Failed to launch scheduled event: [event_title]: [description] [edit_event_url]'
     job_start: 'Job started on [hostname]: [event_title] [job_details_url]'
 web_hook_custom_data: {}
+web_hook_config_keys: []
 email_on_manual_abort: false
 smtp:
     enabled: false

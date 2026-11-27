@@ -80,7 +80,8 @@ func runExternalPlugin(ctx context.Context, job *model.Job, extraEnv map[string]
 						lastCode = &c
 					}
 					if msg.Description != nil {
-						d := *msg.Description
+						d := StripANSI(*msg.Description)
+						msg.Description = &d
 						lastDesc = &d
 					}
 					if cb.OnUpdate != nil {

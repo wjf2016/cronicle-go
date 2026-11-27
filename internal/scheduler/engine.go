@@ -353,14 +353,14 @@ func (e *Engine) handleLaunchFailure(ev *model.Event, errMsg string) {
 	e.mu.Unlock()
 
 	if ev.WebHook != "" || e.cfg.UniversalWebHook != "" {
+		payload := notify.StructToMap(ev)
+		payload["event"] = ev.ID
+		payload["event_title"] = ev.Title
+		payload["hostname"] = e.hostname
+		payload["code"] = 1
+		payload["description"] = errMsg
 		go func() {
-			_ = notify.FireWebhook(e.cfg, "job_launch_failure", ev.WebHook, map[string]any{
-				"event":       ev.ID,
-				"event_title": ev.Title,
-				"hostname":    e.hostname,
-				"code":        1,
-				"description": errMsg,
-			})
+			_ = notify.FireWebhook(e.cfg, "job_launch_failure", ev.WebHook, payload)
 		}()
 	}
 	if ev.NotifyFail != "" {
@@ -373,9 +373,9 @@ func (e *Engine) handleLaunchFailure(ev *model.Event, errMsg string) {
 	}
 	if ev.ChainError != "" {
 		fake := &model.Job{
-			Event:      ev.ID,
-			EventTitle: ev.Title,
-			Code:       1,
+			Event:       ev.ID,
+			EventTitle:  ev.Title,
+			Code:        1,
 			Description: errMsg,
 		}
 		go e.chainReaction(fake, ev.ChainError)
@@ -556,13 +556,9 @@ func (e *Engine) LaunchEvent(ev *model.Event, scheduledUnix int64, source, usern
 	e.mu.Unlock()
 
 	if job.WebHook != "" || e.cfg.UniversalWebHook != "" {
+		payload := notify.StructToMap(job)
 		go func() {
-			_ = notify.FireWebhook(e.cfg, "job_start", job.WebHook, map[string]any{
-				"id":          job.ID,
-				"event":       job.Event,
-				"event_title": job.EventTitle,
-				"hostname":    job.Hostname,
-			})
+			_ = notify.FireWebhook(e.cfg, "job_start", job.WebHook, payload)
 		}()
 	}
 

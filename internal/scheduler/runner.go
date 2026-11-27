@@ -276,21 +276,10 @@ func (e *Engine) dispatchNotifications(job *model.Job) {
 		}
 	}
 
-	action := "job_complete"
-	if job.Code != 0 {
-		action = "job_failure"
-	}
 	if job.WebHook != "" || e.cfg.UniversalWebHook != "" {
+		payload := notify.StructToMap(job)
 		go func() {
-			_ = notify.FireWebhook(e.cfg, action, job.WebHook, map[string]any{
-				"id":          job.ID,
-				"event":       job.Event,
-				"event_title": job.EventTitle,
-				"hostname":    job.Hostname,
-				"code":        job.Code,
-				"description": job.Description,
-				"elapsed":     job.Elapsed,
-			})
+			_ = notify.FireWebhook(e.cfg, "job_complete", job.WebHook, payload)
 		}()
 	}
 }

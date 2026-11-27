@@ -312,6 +312,7 @@
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAppStore } from '../stores/app';
+import { copyTextToClipboard } from '../utils/format';
 import { API_ENDPOINTS, API_GROUPS, type ApiEndpointDoc } from '../data/apiDocs';
 
 const store = useAppStore();
@@ -418,35 +419,9 @@ function scrollToEndpoint(id: string) {
   }
 }
 
-function legacyCopyText(text: string): boolean {
-  const prev = document.activeElement as HTMLElement | null;
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.setAttribute('readonly', '');
-  ta.className = 'cr-visually-hidden';
-  document.body.append(ta);
-  ta.select();
-  let ok = false;
-  try {
-    ok = document.execCommand('copy');
-  } finally {
-    ta.remove();
-    if (prev && typeof prev.focus === 'function') {
-      prev.focus({ preventScroll: true });
-    }
-  }
-  return ok;
-}
-
 async function copySnippet(key: string, text: string) {
   if (!text) return;
-  let ok = false;
-  try {
-    await navigator.clipboard.writeText(text);
-    ok = true;
-  } catch {
-    ok = legacyCopyText(text);
-  }
+  const ok = await copyTextToClipboard(text);
   const existing = copyTimers.get(key);
   if (existing !== undefined) {
     window.clearTimeout(existing);

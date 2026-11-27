@@ -141,7 +141,7 @@ func runBuiltinShell(ctx context.Context, job *model.Job, extraEnv map[string]st
 		desc = fmt.Sprintf("Script exited with code: %d", exitCode)
 	}
 
-	stderrText := stderrBuf.String()
+	stderrText := StripANSI(stderrBuf.String())
 	if strings.TrimSpace(stderrText) != "" {
 		if !sentHTML && cb.OnUpdate != nil {
 			if rep := makeErrorHTMLReport(stderrText); rep != nil {

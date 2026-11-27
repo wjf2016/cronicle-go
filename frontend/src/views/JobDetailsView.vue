@@ -31,7 +31,7 @@
                 {{ displayJob.code === 0 ? t('common.success') : t('common.failed') + ' (' + displayJob.code + ')' }}
               </el-tag>
             </h2>
-            <p v-if="displayJob.description" class="cr-muted">{{ displayJob.description }}</p>
+            <p v-if="displayDescription" class="cr-muted">{{ displayDescription }}</p>
           </div>
 
           <div class="cr-gap-8">
@@ -153,9 +153,21 @@
           <h3 class="cr-section-title">
             {{ displayJob.complete ? t('jobDetails.jobLog') : t('jobDetails.liveLog') }}
           </h3>
-          <el-button size="small" @click="reloadLog">{{ t('common.refresh') }}</el-button>
+          <div class="cr-gap-8">
+            <span class="cr-copy-wrap">
+              <span
+                class="cr-copy-status"
+                :class="{ 'is-visible': Boolean(logCopyStatus) }"
+                role="status"
+              >
+                {{ logCopyStatus === 'ok' ? t('common.copied') : logCopyStatus === 'fail' ? t('common.copyFailed') : '' }}
+              </span>
+              <el-button size="small" @click="copyLog">{{ t('common.copy') }}</el-button>
+            </span>
+            <el-button size="small" @click="reloadLog">{{ t('common.refresh') }}</el-button>
+          </div>
         </div>
-        <pre ref="logPreRef" class="cr-log-viewer cr-scroll">{{ logContent || t('common.loading') }}</pre>
+        <pre ref="logPreRef" class="cr-log-viewer cr-scroll">{{ cleanLogContent || t('common.loading') }}</pre>
       </section>
     </template>
   </div>
@@ -170,11 +182,13 @@ import * as echarts from 'echarts';
 import { useAppStore } from '../stores/app';
 import { api } from '../api/client';
 import {
+  copyTextToClipboard,
   formatBytes,
   formatCategoryTitle,
   formatDateTime,
   formatDuration,
   safeInjectUntrustedHTML,
+  stripAnsi,
 } from '../utils/format';
 import type { Job } from '../types/api';
 
@@ -187,6 +201,7 @@ const jobId = computed(() => String(route.params.id || ''));
 const fetchedJob = ref<Job | null>(null);
 const logToken = ref('');
 const logContent = ref('');
+const logCopyStatus = ref<'ok' | 'fail' | ''>('');
 const loading = ref(false);
 const loadError = ref('');
 
@@ -195,12 +210,19 @@ const logPreRef = ref<HTMLElement | null>(null);
 const perfChartRef = ref<HTMLElement | null>(null);
 let perfChart: echarts.ECharts | null = null;
 let stopWatchLog: (() => void) | null = null;
+let copyStatusTimer: number | null = null;
 
 const displayJob = computed<Job | null>(() => {
   const active = store.activeJobs[jobId.value];
   if (active) return active;
   return fetchedJob.value;
 });
+
+const displayDescription = computed(() =>
+  displayJob.value && displayJob.value.description ? stripAnsi(displayJob.value.description) : ''
+);
+
+const cleanLogContent = computed(() => stripAnsi(logContent.value));
 
 const hasPerfPieData = computed(() => {
   const j = displayJob.value;
@@ -320,6 +342,32 @@ function downloadLog() {
   window.open(api.getJobLogDownloadURL(jobId.value, logToken.value), '_blank');
 }
 
+async function copyLog() {
+  let text = cleanLogContent.value;
+  if (!text) {
+    try {
+      text = stripAnsi(await api.getJobLogText(jobId.value, logToken.value));
+      logContent.value = text;
+    } catch {
+      text = '';
+    }
+  }
+  const ok = await copyTextToClipboard(text);
+  if (copyStatusTimer !== null) {
+    window.clearTimeout(copyStatusTimer);
+  }
+  logCopyStatus.value = ok ? 'ok' : 'fail';
+  copyStatusTimer = window.setTimeout(() => {
+    logCopyStatus.value = '';
+    copyStatusTimer = null;
+  }, 1800);
+  if (ok) {
+    ElMessage.success(t('common.copied'));
+  } else {
+    ElMessage.error(t('common.copyFailed'));
+  }
+}
+
 async function handleRunAgain() {
   if (!displayJob.value) return;
   try {
@@ -391,6 +439,7 @@ watch(jobId, () => {
 onMounted(loadJob);
 onUnmounted(() => {
   if (stopWatchLog) stopWatchLog();
+  if (copyStatusTimer !== null) window.clearTimeout(copyStatusTimer);
   if (perfChart) {
     perfChart.dispose();
     perfChart = null;

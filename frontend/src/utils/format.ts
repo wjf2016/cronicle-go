@@ -472,6 +472,44 @@ export function formatCategoryDescription(
   return rawDesc || '';
 }
 
+function legacyCopyText(text: string): boolean {
+  const prev = document.activeElement as HTMLElement | null;
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.className = 'cr-visually-hidden';
+  document.body.append(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } finally {
+    ta.remove();
+    if (prev && typeof prev.focus === 'function') {
+      prev.focus({ preventScroll: true });
+    }
+  }
+  return ok;
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (!text) return false;
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return legacyCopyText(text);
+  }
+}
+
+// eslint-disable-next-line no-control-regex
+const ANSI_ESCAPE_RE = /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\u001b[@-Z\\-_]|\u001b/g;
+
+export function stripAnsi(text: string): string {
+  if (!text || text.indexOf('\u001b') === -1) return text;
+  return text.replace(ANSI_ESCAPE_RE, '');
+}
+
 export function usePlaceholderComputed<T>(fn: () => T) {
   return computed(fn);
 }

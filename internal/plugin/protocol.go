@@ -72,6 +72,7 @@ func (w *LogWriter) WriteRaw(raw []byte) {
 }
 
 func (w *LogWriter) WriteString(s string) {
+	s = StripANSI(s)
 	if s == "" {
 		return
 	}
@@ -83,6 +84,16 @@ func (w *LogWriter) WriteString(s string) {
 	if w.cb != nil {
 		w.cb(s)
 	}
+}
+
+var ansiEscapeRe = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]|\x1b`)
+
+// StripANSI 剥离终端 ANSI 颜色/光标控制序列，避免在网页日志查看器中显示为方框乱码
+func StripANSI(s string) string {
+	if !strings.ContainsRune(s, '\x1b') {
+		return s
+	}
+	return ansiEscapeRe.ReplaceAllString(s, "")
 }
 
 func (w *LogWriter) Close() {

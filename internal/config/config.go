@@ -60,6 +60,7 @@ type Config struct {
 	UniversalWebHook     string            `yaml:"universal_web_hook" json:"universal_web_hook"`
 	WebHookTextTemplates map[string]string `yaml:"web_hook_text_templates" json:"web_hook_text_templates"`
 	WebHookCustomData    map[string]any    `yaml:"web_hook_custom_data" json:"web_hook_custom_data"`
+	WebHookConfigKeys    []string          `yaml:"web_hook_config_keys" json:"web_hook_config_keys"`
 	EmailOnManualAbort   bool              `yaml:"email_on_manual_abort" json:"email_on_manual_abort"`
 	SMTP                 SMTPConfig        `yaml:"smtp" json:"smtp"`
 }
@@ -96,6 +97,15 @@ func randomHex(nBytes int) string {
 		return "cronicle_fallback_secret_key_change_me"
 	}
 	return hex.EncodeToString(b)
+}
+
+func defaultWebHookTextTemplates() map[string]string {
+	return map[string]string{
+		"job_start":          "Job started on [hostname]: [event_title] [job_details_url]",
+		"job_complete":       "Job completed successfully on [hostname]: [event_title] [job_details_url]",
+		"job_failure":        "Job failed on [hostname]: [event_title]: Error [code]: [description] [job_details_url]",
+		"job_launch_failure": "Failed to launch scheduled event: [event_title]: [description] [edit_event_url]",
+	}
 }
 
 func boolPtr(v bool) *bool {
@@ -142,13 +152,9 @@ func DefaultConfig(baseDir string) *Config {
 			"abort_events":  0,
 			"state_update":  0,
 		},
-		WebHookTextTemplates: map[string]string{
-			"job_start":          "Job started on [hostname]: [event_title] [job_details_url]",
-			"job_complete":       "Job completed successfully on [hostname]: [event_title] [job_details_url]",
-			"job_failure":        "Job failed on [hostname]: [event_title]: Error [code]: [description] [job_details_url]",
-			"job_launch_failure": "Failed to launch scheduled event: [event_title]: [description] [edit_event_url]",
-		},
-		WebHookCustomData: map[string]any{},
+		WebHookTextTemplates: defaultWebHookTextTemplates(),
+		WebHookCustomData:    map[string]any{},
+		WebHookConfigKeys:    []string{},
 		SMTP: SMTPConfig{
 			Enabled:  false,
 			Hostname: "localhost",
@@ -203,6 +209,8 @@ func LoadOrInit(overrides CLIOverrides) (*Config, bool, error) {
 		if err != nil {
 			return nil, false, fmt.Errorf("读取配置文件失败 (%s): %w", configPath, err)
 		}
+		// 若配置文件定义了 web_hook_text_templates，按原版整表替换而非与默认模板合并
+		cfg.WebHookTextTemplates = nil
 		ext := strings.ToLower(filepath.Ext(configPath))
 		if ext == ".json" {
 			if err := json.Unmarshal(raw, cfg); err != nil {
@@ -286,8 +294,8 @@ func LoadOrInit(overrides CLIOverrides) (*Config, bool, error) {
 	if cfg.DefaultPrivileges == nil {
 		cfg.DefaultPrivileges = DefaultConfig(baseDir).DefaultPrivileges
 	}
-	if cfg.WebHookTextTemplates == nil {
-		cfg.WebHookTextTemplates = DefaultConfig(baseDir).WebHookTextTemplates
+	if len(cfg.WebHookTextTemplates) == 0 {
+		cfg.WebHookTextTemplates = defaultWebHookTextTemplates()
 	}
 	if cfg.JobEnv == nil {
 		cfg.JobEnv = map[string]string{}

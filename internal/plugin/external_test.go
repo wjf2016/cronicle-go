@@ -103,3 +103,31 @@ rl.on('line', (line) => {
 		t.Fatalf("expected code=0 desc='ok:shebang-ok', got code=%d desc=%q", code, desc)
 	}
 }
+
+func TestStripANSIAndLogWriter(t *testing.T) {
+	raw := "\x1b[33m❯\x1b[39m 运行构建: kp7_web_ops\n\x1b[32m✔\x1b[39m Prepare\n"
+	want := "❯ 运行构建: kp7_web_ops\n✔ Prepare\n"
+	if got := StripANSI(raw); got != want {
+		t.Fatalf("StripANSI mismatch: want %q, got %q", want, got)
+	}
+
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, "ansi.log")
+	var streamed strings.Builder
+	lw, err := NewLogWriter(logPath, func(chunk string) {
+		streamed.WriteString(chunk)
+	})
+	if err != nil {
+		t.Fatalf("NewLogWriter failed: %v", err)
+	}
+	lw.WriteString(raw)
+	lw.Close()
+
+	data, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatalf("ReadFile failed: %v", err)
+	}
+	if string(data) != want || streamed.String() != want {
+		t.Fatalf("LogWriter did not strip ANSI cleanly: file=%q stream=%q", string(data), streamed.String())
+	}
+}

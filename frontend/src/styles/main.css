@@ -308,7 +308,7 @@ body {
 .cr-log-viewer {
   background: #0d1117;
   color: #e6edf3;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Segoe UI Symbol', 'Segoe UI Emoji', 'Apple Color Emoji', 'Microsoft YaHei', monospace;
   font-size: 12px;
   line-height: 1.55;
   padding: 14px;
@@ -898,7 +898,7 @@ a.el-button {
 
 .cr-docs-bullets code,
 .cr-docs-table code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Segoe UI Symbol', 'Segoe UI Emoji', 'Apple Color Emoji', 'Microsoft YaHei', monospace;
   font-size: 12px;
   padding: 1px 5px;
   border-radius: 4px;
@@ -1057,7 +1057,7 @@ a.el-button {
   border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Segoe UI Symbol', 'Segoe UI Emoji', 'Apple Color Emoji', 'Microsoft YaHei', monospace;
   color: #ffffff;
   background: #475569;
   flex-shrink: 0;
@@ -1080,7 +1080,7 @@ a.el-button {
 }
 
 .cr-docs-endpoint-path {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Segoe UI Symbol', 'Segoe UI Emoji', 'Apple Color Emoji', 'Microsoft YaHei', monospace;
   font-size: 13px;
   font-weight: 600;
   color: var(--cr-text);
@@ -1182,7 +1182,7 @@ a.el-button {
   border: 1px solid var(--cr-border);
   background: #0d1117;
   color: #e6edf3;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Segoe UI Symbol', 'Segoe UI Emoji', 'Apple Color Emoji', 'Microsoft YaHei', monospace;
   font-size: 12px;
   line-height: 1.55;
   overflow-x: auto;
