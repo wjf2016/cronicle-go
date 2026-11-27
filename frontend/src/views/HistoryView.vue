@@ -67,7 +67,11 @@
               <el-link type="primary" @click="selectEvent(row.event)">{{ row.event_title }}</el-link>
             </template>
           </el-table-column>
-          <el-table-column prop="category_title" :label="t('common.category')" width="130" />
+          <el-table-column :label="t('common.category')" width="130">
+            <template #default="{ row }">
+              {{ formatCategoryTitle(row.category, row.category_title, t) }}
+            </template>
+          </el-table-column>
           <el-table-column prop="plugin_title" :label="t('common.plugin')" width="130" />
           <el-table-column :label="t('history.result')" width="110">
             <template #default="{ row }">
@@ -108,7 +112,7 @@ import { useI18n } from 'vue-i18n';
 import * as echarts from 'echarts';
 import { useAppStore } from '../stores/app';
 import { api } from '../api/client';
-import { formatBytes, formatDateTime, formatDuration } from '../utils/format';
+import { formatBytes, formatCategoryTitle, formatDateTime, formatDuration } from '../utils/format';
 import type { JobSummary } from '../types/api';
 
 const route = useRoute();

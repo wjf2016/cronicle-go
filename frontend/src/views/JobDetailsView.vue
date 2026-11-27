@@ -74,7 +74,9 @@
           <el-descriptions-item :label="t('home.eventName')">
             <router-link :to="'/schedule/' + displayJob.event + '/edit'">{{ displayJob.event_title }}</router-link>
           </el-descriptions-item>
-          <el-descriptions-item :label="t('common.category')">{{ displayJob.category_title }}</el-descriptions-item>
+          <el-descriptions-item :label="t('common.category')">
+            {{ formatCategoryTitle(displayJob.category, displayJob.category_title, t) }}
+          </el-descriptions-item>
           <el-descriptions-item :label="t('common.plugin')">{{ displayJob.plugin_title }}</el-descriptions-item>
           <el-descriptions-item :label="t('jobDetails.source')">{{ displayJob.source || '--' }}</el-descriptions-item>
           <el-descriptions-item :label="t('common.hostname')">{{ displayJob.hostname }}</el-descriptions-item>
@@ -169,6 +171,7 @@ import { useAppStore } from '../stores/app';
 import { api } from '../api/client';
 import {
   formatBytes,
+  formatCategoryTitle,
   formatDateTime,
   formatDuration,
   safeInjectUntrustedHTML,

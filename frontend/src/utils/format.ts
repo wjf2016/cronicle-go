@@ -446,6 +446,32 @@ export function safeInjectUntrustedHTML(container: HTMLElement, rawHtml: string)
   container.replaceChildren(fragment);
 }
 
+export const DEFAULT_CATEGORY_ID = 'general';
+export const DEFAULT_CATEGORY_TITLE = 'General';
+export const DEFAULT_CATEGORY_DESC = "For events that don't fit anywhere else.";
+
+export function formatCategoryTitle(
+  categoryId: string | undefined,
+  rawTitle: string | undefined,
+  t: (key: string) => string
+): string {
+  if (categoryId === DEFAULT_CATEGORY_ID && (!rawTitle || rawTitle === DEFAULT_CATEGORY_TITLE)) {
+    return t('admin.defaultCategoryTitle');
+  }
+  return rawTitle || categoryId || '';
+}
+
+export function formatCategoryDescription(
+  categoryId: string | undefined,
+  rawDesc: string | undefined,
+  t: (key: string) => string
+): string {
+  if (categoryId === DEFAULT_CATEGORY_ID && rawDesc === DEFAULT_CATEGORY_DESC) {
+    return t('admin.defaultCategoryDesc');
+  }
+  return rawDesc || '';
+}
+
 export function usePlaceholderComputed<T>(fn: () => T) {
   return computed(fn);
 }

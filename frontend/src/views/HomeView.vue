@@ -52,7 +52,11 @@
             </template>
           </el-table-column>
           <el-table-column prop="event_title" :label="t('home.eventName')" min-width="180" />
-          <el-table-column prop="category_title" :label="t('common.category')" width="130" />
+          <el-table-column :label="t('common.category')" width="130">
+            <template #default="{ row }">
+              {{ formatCategoryTitle(row.category, row.category_title, t) }}
+            </template>
+          </el-table-column>
           <el-table-column prop="plugin_title" :label="t('common.plugin')" width="130" />
           <el-table-column :label="t('home.progress')" width="170">
             <template #default="{ row }">
@@ -127,7 +131,7 @@
             <el-option
               v-for="cat in store.categories"
               :key="cat.id"
-              :label="cat.title"
+              :label="formatCategoryTitle(cat.id, cat.title, t)"
               :value="cat.id"
             />
           </el-select>
@@ -202,6 +206,7 @@ import { api } from '../api/client';
 import {
   computeNextRunEpoch,
   formatBytes,
+  formatCategoryTitle,
   formatDateTime,
   formatDuration,
   summarizeTiming,
@@ -293,7 +298,7 @@ const upcomingEvents = computed(() => {
 
 function categoryName(id: string): string {
   const c = store.categories.find((x) => x.id === id);
-  return c ? c.title : id;
+  return formatCategoryTitle(id, c ? c.title : id, t);
 }
 
 function pluginName(id: string): string {

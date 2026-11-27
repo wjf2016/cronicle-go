@@ -1,40 +1,46 @@
 <template>
   <div>
-    <section class="cr-card cr-form-narrow">
+    <section class="cr-card">
       <div class="cr-section-header">
         <h2 class="cr-section-title">{{ t('account.profileTitle') }}</h2>
       </div>
 
       <el-form :model="form" label-position="top" @submit.prevent="saveProfile">
-        <el-form-item :label="t('common.username')">
-          <el-input :model-value="store.user ? store.user.username : ''" disabled />
-        </el-form-item>
+        <el-row :gutter="24">
+          <el-col :xs="24" :md="12">
+            <el-form-item :label="t('common.username')">
+              <el-input :model-value="store.user ? store.user.username : ''" disabled />
+            </el-form-item>
 
-        <el-form-item :label="t('common.fullName')">
-          <el-input v-model="form.full_name" />
-        </el-form-item>
+            <el-form-item :label="t('common.fullName')">
+              <el-input v-model="form.full_name" />
+            </el-form-item>
 
-        <el-form-item :label="t('common.email')">
-          <el-input v-model="form.email" type="email" />
-        </el-form-item>
+            <el-form-item :label="t('common.email')">
+              <el-input v-model="form.email" type="email" />
+            </el-form-item>
+          </el-col>
 
-        <el-form-item :label="t('account.oldPassword')" required>
-          <el-input
-            v-model="form.old_password"
-            type="password"
-            show-password
-            autocomplete="current-password"
-          />
-        </el-form-item>
+          <el-col :xs="24" :md="12">
+            <el-form-item :label="t('account.oldPassword')" required>
+              <el-input
+                v-model="form.old_password"
+                type="password"
+                show-password
+                autocomplete="current-password"
+              />
+            </el-form-item>
 
-        <el-form-item :label="t('account.newPassword')">
-          <el-input
-            v-model="form.new_password"
-            type="password"
-            show-password
-            autocomplete="new-password"
-          />
-        </el-form-item>
+            <el-form-item :label="t('account.newPassword')">
+              <el-input
+                v-model="form.new_password"
+                type="password"
+                show-password
+                autocomplete="new-password"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
 
         <el-button type="primary" native-type="submit" :loading="saving">
           {{ t('account.saveProfile') }}
@@ -42,7 +48,7 @@
       </el-form>
     </section>
 
-    <section class="cr-card cr-form-narrow">
+    <section class="cr-card">
       <div class="cr-section-header">
         <h3 class="cr-section-title">{{ t('account.deleteTitle') }}</h3>
       </div>

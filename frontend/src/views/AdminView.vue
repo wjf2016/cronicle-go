@@ -9,9 +9,13 @@
         </div>
         <div class="cr-table-wrapper" tabindex="0">
           <el-table :data="store.categories" row-key="id" stripe>
-            <el-table-column prop="title" :label="t('common.title')" min-width="160" />
+            <el-table-column :label="t('common.title')" min-width="160">
+              <template #default="{ row }">
+                {{ formatCategoryTitle(row.id, row.title, t) }}
+              </template>
+            </el-table-column>
             <el-table-column prop="id" label="ID" width="130" />
-            <el-table-column prop="max_children" :label="t('schedule.maxChildren')" width="150" />
+            <el-table-column prop="max_children" :label="t('schedule.maxChildren')" min-width="230" />
             <el-table-column :label="t('common.status')" width="100">
               <template #default="{ row }">
                 <el-tag :type="row.enabled ? 'success' : 'info'" size="small">
@@ -60,10 +64,13 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column :label="t('common.actions')" width="180">
+            <el-table-column :label="t('common.actions')" width="230">
               <template #default="{ row }">
                 <div class="cr-gap-8">
                   <el-button size="small" @click="goEditPlugin(row.id)">{{ t('common.edit') }}</el-button>
+                  <el-button v-if="!row.builtin" size="small" @click="goCopyPlugin(row.id)">
+                    {{ t('common.copy') }}
+                  </el-button>
                   <el-button v-if="!row.builtin" size="small" type="danger" plain @click="deletePlug(row)">
                     {{ t('common.delete') }}
                   </el-button>
@@ -116,7 +123,17 @@
       <el-tab-pane :label="t('admin.apiKeys')" name="apiKeys">
         <div class="cr-section-header">
           <h3 class="cr-section-title">{{ t('admin.apiKeys') }}</h3>
-          <el-button type="primary" @click="openKeyDialog()">{{ t('admin.addApiKey') }}</el-button>
+          <div class="cr-gap-8">
+            <a
+              :href="apiDocsHref"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="el-button"
+            >
+              {{ t('admin.apiDocs') }}
+            </a>
+            <el-button type="primary" @click="openKeyDialog()">{{ t('admin.addApiKey') }}</el-button>
+          </div>
         </div>
         <div class="cr-table-wrapper" tabindex="0">
           <el-table :data="apiKeys" row-key="id" stripe>
@@ -262,13 +279,21 @@ import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useAppStore } from '../stores/app';
 import { api } from '../api/client';
-import { formatDateTime } from '../utils/format';
+import {
+  DEFAULT_CATEGORY_DESC,
+  DEFAULT_CATEGORY_ID,
+  DEFAULT_CATEGORY_TITLE,
+  formatCategoryDescription,
+  formatCategoryTitle,
+  formatDateTime,
+} from '../utils/format';
 import type { Activity, APIKey, Category, Plugin, User } from '../types/api';
 
 const route = useRoute();
 const router = useRouter();
 const store = useAppStore();
-const { t } = useI18n();
+const { t, te } = useI18n();
+const apiDocsHref = computed(() => router.resolve('/admin/api-docs').href);
 
 const validTabs = ['categories', 'plugins', 'users', 'apiKeys', 'activity'];
 const activeTab = ref('categories');
@@ -278,18 +303,24 @@ const activities = ref<Activity[]>([]);
 const actPage = ref(1);
 const actTotal = ref(0);
 
-const privilegeList = computed(
-  () =>
-    (store.config && store.config.privilege_list) || [
-      { id: 'admin', title: 'Administrator' },
-      { id: 'create_events', title: 'Create Events' },
-      { id: 'edit_events', title: 'Edit Events' },
-      { id: 'delete_events', title: 'Delete Events' },
-      { id: 'run_events', title: 'Run Events' },
-      { id: 'abort_events', title: 'Abort Events' },
-      { id: 'state_update', title: 'Toggle Scheduler' },
-    ]
-);
+const privilegeList = computed(() => {
+  const raw = (store.config && store.config.privilege_list) || [
+    { id: 'admin', title: 'Administrator' },
+    { id: 'create_events', title: 'Create Events' },
+    { id: 'edit_events', title: 'Edit Events' },
+    { id: 'delete_events', title: 'Delete Events' },
+    { id: 'run_events', title: 'Run Events' },
+    { id: 'abort_events', title: 'Abort Events' },
+    { id: 'state_update', title: 'Toggle Scheduler' },
+  ];
+  return raw.map((priv) => {
+    const key = 'admin.privilegeItems.' + priv.id;
+    return {
+      id: priv.id,
+      title: te(key) ? t(key) : priv.title,
+    };
+  });
+});
 
 // Categories
 const catDialog = ref(false);
@@ -308,9 +339,9 @@ const catForm = reactive({
 function openCatDialog(cat?: Category) {
   catEditing.value = Boolean(cat);
   catId.value = cat ? cat.id : '';
-  catForm.title = cat ? cat.title : '';
+  catForm.title = cat ? formatCategoryTitle(cat.id, cat.title, t) : '';
   catForm.enabled = cat ? cat.enabled : true;
-  catForm.description = cat ? cat.description : '';
+  catForm.description = cat ? formatCategoryDescription(cat.id, cat.description, t) : '';
   catForm.max_children = cat ? cat.max_children : 0;
   catForm.notify_success = cat ? cat.notify_success : '';
   catForm.notify_fail = cat ? cat.notify_fail : '';
@@ -320,10 +351,19 @@ function openCatDialog(cat?: Category) {
 
 async function saveCat() {
   try {
+    const payload = { ...catForm };
+    if (catEditing.value && catId.value === DEFAULT_CATEGORY_ID) {
+      if (payload.title.trim() === t('admin.defaultCategoryTitle')) {
+        payload.title = DEFAULT_CATEGORY_TITLE;
+      }
+      if (payload.description.trim() === t('admin.defaultCategoryDesc')) {
+        payload.description = DEFAULT_CATEGORY_DESC;
+      }
+    }
     if (catEditing.value) {
-      await api.updateCategory(catId.value, catForm);
+      await api.updateCategory(catId.value, payload);
     } else {
-      await api.createCategory(catForm);
+      await api.createCategory(payload);
     }
     await store.refreshAll();
     catDialog.value = false;
@@ -335,9 +375,13 @@ async function saveCat() {
 
 async function deleteCat(cat: Category) {
   try {
-    await ElMessageBox.confirm(t('common.delete') + ': ' + cat.title, t('common.confirm'), {
-      type: 'warning',
-    });
+    await ElMessageBox.confirm(
+      t('common.delete') + ': ' + formatCategoryTitle(cat.id, cat.title, t),
+      t('common.confirm'),
+      {
+        type: 'warning',
+      }
+    );
     await api.deleteCategory(cat.id);
     await store.refreshAll();
     ElMessage.success(t('common.success'));
@@ -353,6 +397,10 @@ function goCreatePlugin() {
 
 function goEditPlugin(pluginId: string) {
   router.push('/admin/plugins/' + encodeURIComponent(pluginId) + '/edit');
+}
+
+function goCopyPlugin(pluginId: string) {
+  router.push({ path: '/admin/plugins/new', query: { copy: pluginId } });
 }
 
 async function deletePlug(plug: Plugin) {

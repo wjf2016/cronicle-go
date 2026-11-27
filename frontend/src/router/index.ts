@@ -63,6 +63,12 @@ const router = createRouter({
       component: () => import('../views/PluginFormView.vue'),
       meta: { admin: true },
     },
+    {
+      path: '/admin/api-docs',
+      name: 'ApiDocs',
+      component: () => import('../views/ApiDocsView.vue'),
+      meta: { admin: true },
+    },
   ],
 });
 

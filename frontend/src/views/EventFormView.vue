@@ -35,7 +35,12 @@
 
         <el-form-item :label="t('common.category')" prop="category">
           <el-select v-model="form.category" class="cr-full-width">
-            <el-option v-for="c in store.categories" :key="c.id" :label="c.title" :value="c.id" />
+            <el-option
+              v-for="c in store.categories"
+              :key="c.id"
+              :label="formatCategoryTitle(c.id, c.title, t)"
+              :value="c.id"
+            />
           </el-select>
         </el-form-item>
 
@@ -436,7 +441,7 @@ import { Clock } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import { useAppStore } from '../stores/app';
 import { api } from '../api/client';
-import { summarizeTiming } from '../utils/format';
+import { formatCategoryTitle, summarizeTiming } from '../utils/format';
 import type { EventItem, Timing } from '../types/api';
 
 const route = useRoute();
