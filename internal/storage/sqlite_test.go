@@ -56,4 +56,39 @@ func TestStoreOpenAndCRUD(t *testing.T) {
 	if err != nil || counts[ev.ID] != 1 {
 		t.Fatalf("unexpected queue counts: %+v, err=%v", counts, err)
 	}
+
+	// 验证每分钟规则 (空 Timing 结构体) 与按需执行 (nil Timing) 在存储层不混淆
+	everyMinEv := &model.Event{
+		Title:    "Every Minute",
+		Enabled:  true,
+		Category: "general",
+		Plugin:   "testplug",
+		Timezone: "Asia/Shanghai",
+		Timing:   &model.Timing{},
+		Params:   map[string]any{},
+	}
+	if err := store.CreateEvent(everyMinEv); err != nil {
+		t.Fatalf("CreateEvent everyMin failed: %v", err)
+	}
+	gotMin, err := store.GetEvent(everyMinEv.ID)
+	if err != nil || gotMin.Timing == nil {
+		t.Fatalf("expected non-nil Timing for every-minute event, got %+v, err=%v", gotMin, err)
+	}
+
+	onDemandEv := &model.Event{
+		Title:    "On Demand",
+		Enabled:  true,
+		Category: "general",
+		Plugin:   "testplug",
+		Timezone: "Asia/Shanghai",
+		Timing:   nil,
+		Params:   map[string]any{},
+	}
+	if err := store.CreateEvent(onDemandEv); err != nil {
+		t.Fatalf("CreateEvent onDemand failed: %v", err)
+	}
+	gotDemand, err := store.GetEvent(onDemandEv.ID)
+	if err != nil || gotDemand.Timing != nil {
+		t.Fatalf("expected nil Timing for on-demand event, got %+v, err=%v", gotDemand, err)
+	}
 }

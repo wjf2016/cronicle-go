@@ -79,7 +79,7 @@ export interface EventItem {
   category: string;
   plugin: string;
   timezone: string;
-  timing?: Timing;
+  timing?: Timing | null;
   params: Record<string, unknown>;
   max_children: number;
   timeout: number;

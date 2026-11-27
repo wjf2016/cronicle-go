@@ -51,6 +51,18 @@ const router = createRouter({
       component: () => import('../views/AdminView.vue'),
       meta: { admin: true },
     },
+    {
+      path: '/admin/plugins/new',
+      name: 'PluginCreate',
+      component: () => import('../views/PluginFormView.vue'),
+      meta: { admin: true },
+    },
+    {
+      path: '/admin/plugins/:id/edit',
+      name: 'PluginEdit',
+      component: () => import('../views/PluginFormView.vue'),
+      meta: { admin: true },
+    },
   ],
 });
 

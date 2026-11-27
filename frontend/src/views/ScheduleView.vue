@@ -47,7 +47,7 @@
         tabindex="0"
         role="region"
         :aria-label="t('schedule.title')">
-        <el-table :data="filteredEvents" stripe>
+        <el-table :data="filteredEvents" row-key="id" stripe>
           <el-table-column :label="t('schedule.eventTitle')" min-width="200">
             <template #default="{ row }">
               <router-link :to="'/schedule/' + row.id + '/edit'">{{
@@ -94,7 +94,7 @@
           </el-table-column>
           <el-table-column
             :label="t('common.actions')"
-            width="300"
+            width="400"
             fixed="right">
             <template #default="{ row }">
               <div class="cr-gap-8">
@@ -111,6 +111,12 @@
                   size="small"
                   @click="goEdit(row.id)">
                   {{ t('common.edit') }}
+                </el-button>
+                <el-button
+                  v-if="store.hasPrivilege('create_events')"
+                  size="small"
+                  @click="goCopy(row.id)">
+                  {{ t('common.copy') }}
                 </el-button>
                 <el-button size="small" @click="goHistory(row.id)">
                   {{ t('schedule.history') }}
@@ -185,6 +191,11 @@
     router.push('/schedule/' + encodeURIComponent(eventId) + '/edit');
   }
 
+  function goCopy(eventId: string) {
+    store.consumeEventCopyDraft();
+    router.push({ path: '/schedule/new', query: { copy: eventId } });
+  }
+
   function goHistory(eventId: string) {
     router.push({ path: '/history', query: { event: eventId } });
   }
@@ -199,11 +210,12 @@
         },
       );
       const res = await api.runEvent(ev.id);
-      ElMessage.success(
-        res.ids && res.ids.length > 0
-          ? t('common.success') + ': ' + res.ids[0]
-          : t('home.eventQueues') + ': ' + res.queue,
-      );
+      if (res.ids && res.ids.length > 0) {
+        ElMessage.success(t('common.success') + ': ' + res.ids[0]);
+        await router.push('/jobs/' + encodeURIComponent(res.ids[0]));
+      } else {
+        ElMessage.success(t('home.eventQueues') + ': ' + res.queue);
+      }
     } catch (err) {
       if (err !== 'cancel' && err instanceof Error)
         ElMessage.error(err.message);

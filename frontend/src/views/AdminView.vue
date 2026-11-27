@@ -8,7 +8,7 @@
           <el-button type="primary" @click="openCatDialog()">{{ t('admin.addCategory') }}</el-button>
         </div>
         <div class="cr-table-wrapper" tabindex="0">
-          <el-table :data="store.categories" stripe>
+          <el-table :data="store.categories" row-key="id" stripe>
             <el-table-column prop="title" :label="t('common.title')" min-width="160" />
             <el-table-column prop="id" label="ID" width="130" />
             <el-table-column prop="max_children" :label="t('schedule.maxChildren')" width="150" />
@@ -37,14 +37,18 @@
       <el-tab-pane :label="t('admin.plugins')" name="plugins">
         <div class="cr-section-header">
           <h3 class="cr-section-title">{{ t('admin.plugins') }}</h3>
-          <el-button type="primary" @click="openPlugDialog()">{{ t('admin.addPlugin') }}</el-button>
+          <el-button type="primary" @click="goCreatePlugin">{{ t('admin.addPlugin') }}</el-button>
         </div>
         <div class="cr-table-wrapper" tabindex="0">
-          <el-table :data="store.plugins" stripe>
+          <el-table :data="store.plugins" row-key="id" stripe>
             <el-table-column :label="t('common.title')" min-width="170">
               <template #default="{ row }">
-                <span>{{ row.title }}</span>
-                <el-tag v-if="row.builtin" size="small" class="cr-mt-12">{{ t('admin.builtinTag') }}</el-tag>
+                <div class="cr-gap-8">
+                  <router-link :to="'/admin/plugins/' + encodeURIComponent(row.id) + '/edit'">
+                    {{ row.title }}
+                  </router-link>
+                  <el-tag v-if="row.builtin" size="small">{{ t('admin.builtinTag') }}</el-tag>
+                </div>
               </template>
             </el-table-column>
             <el-table-column prop="id" label="ID" width="130" />
@@ -59,7 +63,7 @@
             <el-table-column :label="t('common.actions')" width="180">
               <template #default="{ row }">
                 <div class="cr-gap-8">
-                  <el-button size="small" @click="openPlugDialog(row)">{{ t('common.edit') }}</el-button>
+                  <el-button size="small" @click="goEditPlugin(row.id)">{{ t('common.edit') }}</el-button>
                   <el-button v-if="!row.builtin" size="small" type="danger" plain @click="deletePlug(row)">
                     {{ t('common.delete') }}
                   </el-button>
@@ -77,7 +81,7 @@
           <el-button type="primary" @click="openUserDialog()">{{ t('admin.addUser') }}</el-button>
         </div>
         <div class="cr-table-wrapper" tabindex="0">
-          <el-table :data="users" stripe>
+          <el-table :data="users" row-key="username" stripe>
             <el-table-column prop="username" :label="t('common.username')" width="140" />
             <el-table-column prop="full_name" :label="t('common.fullName')" width="160" />
             <el-table-column prop="email" :label="t('common.email')" min-width="200" />
@@ -115,7 +119,7 @@
           <el-button type="primary" @click="openKeyDialog()">{{ t('admin.addApiKey') }}</el-button>
         </div>
         <div class="cr-table-wrapper" tabindex="0">
-          <el-table :data="apiKeys" stripe>
+          <el-table :data="apiKeys" row-key="id" stripe>
             <el-table-column prop="title" :label="t('common.title')" min-width="160" />
             <el-table-column prop="key" :label="t('admin.apiKeyString')" min-width="220" />
             <el-table-column :label="t('common.status')" width="100">
@@ -146,7 +150,7 @@
           <el-button @click="loadActivities">{{ t('common.refresh') }}</el-button>
         </div>
         <div class="cr-table-wrapper" tabindex="0">
-          <el-table :data="activities" stripe>
+          <el-table :data="activities" row-key="id" stripe>
             <el-table-column :label="t('history.startTime')" width="180">
               <template #default="{ row }">{{ formatDateTime(row.epoch, store.locale) }}</template>
             </el-table-column>
@@ -184,41 +188,6 @@
       <template #footer>
         <el-button @click="catDialog = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="saveCat">{{ t('common.save') }}</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- 插件弹窗 -->
-    <el-dialog v-model="plugDialog" :title="plugEditing ? t('common.edit') : t('admin.addPlugin')" width="700px">
-      <el-form :model="plugForm" label-width="140px">
-        <el-form-item :label="t('common.title')" required><el-input v-model="plugForm.title" /></el-form-item>
-        <el-form-item :label="t('common.enabled')"><el-switch v-model="plugForm.enabled" /></el-form-item>
-        <el-form-item :label="t('admin.command')" required>
-          <el-input v-model="plugForm.command" :disabled="plugForm.builtin" />
-        </el-form-item>
-        <el-form-item :label="t('admin.cwd')"><el-input v-model="plugForm.cwd" /></el-form-item>
-        <el-form-item :label="t('admin.paramsDef')">
-          <div class="cr-full-width">
-            <div v-for="(p, idx) in plugForm.params" :key="idx" class="cr-gap-8 cr-mb-12">
-              <el-input v-model="p.id" placeholder="id" class="cr-w-140" />
-              <el-select v-model="p.type" class="cr-w-140">
-                <el-option label="text" value="text" />
-                <el-option label="textarea" value="textarea" />
-                <el-option label="checkbox" value="checkbox" />
-                <el-option label="select" value="select" />
-                <el-option label="hidden" value="hidden" />
-              </el-select>
-              <el-input v-model="p.title" placeholder="title" class="cr-w-180" />
-              <el-button type="danger" plain size="small" @click="plugForm.params.splice(idx, 1)">
-                {{ t('common.delete') }}
-              </el-button>
-            </div>
-            <el-button size="small" @click="addPlugParam">{{ t('admin.addParam') }}</el-button>
-          </div>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="plugDialog = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="savePlug">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -287,17 +256,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useAppStore } from '../stores/app';
 import { api } from '../api/client';
 import { formatDateTime } from '../utils/format';
-import type { Activity, APIKey, Category, Plugin, PluginParam, User } from '../types/api';
+import type { Activity, APIKey, Category, Plugin, User } from '../types/api';
 
+const route = useRoute();
+const router = useRouter();
 const store = useAppStore();
 const { t } = useI18n();
 
+const validTabs = ['categories', 'plugins', 'users', 'apiKeys', 'activity'];
 const activeTab = ref('categories');
 const users = ref<User[]>([]);
 const apiKeys = ref<APIKey[]>([]);
@@ -374,54 +347,12 @@ async function deleteCat(cat: Category) {
 }
 
 // Plugins
-const plugDialog = ref(false);
-const plugEditing = ref(false);
-const plugId = ref('');
-const plugForm = reactive<{
-  title: string;
-  enabled: boolean;
-  command: string;
-  builtin: boolean;
-  cwd: string;
-  params: PluginParam[];
-}>({
-  title: '',
-  enabled: true,
-  command: '',
-  builtin: false,
-  cwd: '',
-  params: [],
-});
-
-function openPlugDialog(plug?: Plugin) {
-  plugEditing.value = Boolean(plug);
-  plugId.value = plug ? plug.id : '';
-  plugForm.title = plug ? plug.title : '';
-  plugForm.enabled = plug ? plug.enabled : true;
-  plugForm.command = plug ? plug.command : '';
-  plugForm.builtin = plug ? plug.builtin : false;
-  plugForm.cwd = plug ? plug.cwd || '' : '';
-  plugForm.params = plug ? JSON.parse(JSON.stringify(plug.params || [])) : [];
-  plugDialog.value = true;
+function goCreatePlugin() {
+  router.push('/admin/plugins/new');
 }
 
-function addPlugParam() {
-  plugForm.params.push({ id: '', type: 'text', title: '', value: '' });
-}
-
-async function savePlug() {
-  try {
-    if (plugEditing.value) {
-      await api.updatePlugin(plugId.value, plugForm);
-    } else {
-      await api.createPlugin(plugForm);
-    }
-    await store.refreshAll();
-    plugDialog.value = false;
-    ElMessage.success(t('common.success'));
-  } catch (err) {
-    if (err instanceof Error) ElMessage.error(err.message);
-  }
+function goEditPlugin(pluginId: string) {
+  router.push('/admin/plugins/' + encodeURIComponent(pluginId) + '/edit');
 }
 
 async function deletePlug(plug: Plugin) {
@@ -591,7 +522,23 @@ function onTabChange(tabName: string | number) {
   if (tabName === 'activity' && activities.value.length === 0) loadActivities();
 }
 
+function syncTabFromQuery() {
+  const qTab = typeof route.query.tab === 'string' ? route.query.tab : '';
+  if (qTab && validTabs.includes(qTab)) {
+    activeTab.value = qTab;
+    onTabChange(qTab);
+  }
+}
+
 onMounted(() => {
+  syncTabFromQuery();
   loadUsers();
 });
+
+watch(
+  () => route.query.tab,
+  () => {
+    syncTabFromQuery();
+  }
+);
 </script>

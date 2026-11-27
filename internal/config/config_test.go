@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -38,4 +39,14 @@ func TestLoadOrInitYAMLAndOverrides(t *testing.T) {
 	}
 	_ = created
 	_ = cfgPath
+}
+
+func TestBaseExecutableDirAndRelativeDataDir(t *testing.T) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("Getwd failed: %v", err)
+	}
+	if got := BaseExecutableDir(); got != cwd {
+		t.Fatalf("expected BaseExecutableDir=%q, got %q", cwd, got)
+	}
 }

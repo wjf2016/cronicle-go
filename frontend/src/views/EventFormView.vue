@@ -265,34 +265,43 @@
 
         <!-- 动态插件参数 -->
         <el-divider content-position="left">{{ t('schedule.pluginParams') }}</el-divider>
-        <template v-if="selectedPlugin">
-          <template v-for="param in selectedPlugin.params" :key="param.id">
-            <el-form-item v-if="param.type !== 'hidden'" :label="param.title">
-              <el-input
-                v-if="param.type === 'text'"
-                v-model="form.params[param.id] as string"
-              />
-              <el-input
-                v-else-if="param.type === 'textarea'"
-                v-model="form.params[param.id] as string"
-                type="textarea"
-                :rows="param.rows || 6"
-              />
-              <el-checkbox
-                v-else-if="param.type === 'checkbox'"
-                :model-value="Boolean(form.params[param.id])"
-                @update:model-value="(val: boolean) => (form.params[param.id] = val ? 1 : 0)"
-              />
-              <el-select
-                v-else-if="param.type === 'select'"
-                v-model="form.params[param.id]"
-                class="cr-full-width"
-              >
-                <el-option v-for="opt in param.items || []" :key="opt" :label="opt" :value="opt" />
-              </el-select>
-            </el-form-item>
-          </template>
-        </template>
+        <el-form-item v-if="visiblePluginParams.length > 0">
+          <div class="cr-event-params-list">
+            <div v-for="param in visiblePluginParams" :key="param.id" class="cr-event-param-item">
+              <template v-if="param.type === 'checkbox'">
+                <el-checkbox
+                  :model-value="Boolean(form.params[param.id])"
+                  @update:model-value="(val: boolean) => (form.params[param.id] = val ? 1 : 0)"
+                >
+                  {{ param.title }}
+                </el-checkbox>
+              </template>
+              <template v-else>
+                <div class="cr-event-param-label">{{ param.title }}</div>
+                <el-input
+                  v-if="param.type === 'text'"
+                  v-model="form.params[param.id] as string"
+                />
+                <el-input
+                  v-else-if="param.type === 'textarea'"
+                  v-model="form.params[param.id] as string"
+                  type="textarea"
+                  :rows="param.rows || 6"
+                />
+                <el-select
+                  v-else-if="param.type === 'select'"
+                  v-model="form.params[param.id]"
+                  class="cr-full-width"
+                >
+                  <el-option v-for="opt in param.items || []" :key="opt" :label="opt" :value="opt" />
+                </el-select>
+              </template>
+            </div>
+          </div>
+        </el-form-item>
+        <el-form-item v-else>
+          <span class="cr-muted">{{ t('common.none') }}</span>
+        </el-form-item>
 
         <!-- 并发、重试、队列、链式与资源限制 -->
         <el-divider content-position="left">{{ t('schedule.miscOptions') }}</el-divider>
@@ -390,6 +399,26 @@
 
         <div class="cr-form-footer">
           <el-button @click="goBack">{{ t('common.cancel') }}</el-button>
+          <el-button
+            v-if="isEditing && store.hasPrivilege('delete_events')"
+            :loading="deleting"
+            @click="deleteCurrentEvent"
+          >
+            {{ t('schedule.deleteEvent') }}
+          </el-button>
+          <el-button
+            v-if="isEditing && store.hasPrivilege('create_events')"
+            @click="copyAsNew"
+          >
+            {{ t('schedule.copyEvent') }}
+          </el-button>
+          <el-button
+            v-if="isEditing && store.hasPrivilege('run_events')"
+            :loading="running"
+            @click="runCurrentEvent"
+          >
+            {{ t('home.runNow') }}
+          </el-button>
           <el-button type="primary" :loading="saving" @click="saveEvent">
             {{ t('common.save') }}
           </el-button>
@@ -418,6 +447,8 @@ const { t } = useI18n();
 const formRef = ref<FormInstance>();
 const loadingPage = ref(false);
 const saving = ref(false);
+const running = ref(false);
+const deleting = ref(false);
 const timingPreset = ref('hourly');
 const timingEnabled = ref(true);
 const timingDetailsExpanded = ref(true);
@@ -665,6 +696,11 @@ const logLimitMB = computed({
 });
 
 const selectedPlugin = computed(() => store.plugins.find((p) => p.id === form.plugin) || null);
+const visiblePluginParams = computed(() =>
+  selectedPlugin.value && Array.isArray(selectedPlugin.value.params)
+    ? selectedPlugin.value.params.filter((p) => p.type !== 'hidden')
+    : []
+);
 const otherEvents = computed(() => store.schedule.filter((e) => e.id !== editingId.value));
 
 function onPluginChange() {
@@ -932,8 +968,17 @@ function populateFromEvent(ev: EventItem, asCopy: boolean) {
 async function initForm() {
   const targetId = editingId.value || copyFromId.value;
   if (!targetId) {
+    store.consumeEventCopyDraft();
     resetFormDefaults();
     return;
+  }
+
+  if (copyFromId.value) {
+    const draft = store.consumeEventCopyDraft();
+    if (draft) {
+      populateFromEvent(draft as EventItem, true);
+      return;
+    }
   }
 
   const localFound = store.schedule.find((e) => e.id === targetId);
@@ -954,9 +999,142 @@ async function initForm() {
   }
 }
 
+function buildEventPayload(): Partial<EventItem> {
+  return {
+    title: form.title.trim(),
+    enabled: form.enabled,
+    category: form.category,
+    plugin: form.plugin,
+    timezone: form.timezone,
+    timing: timingEnabled.value
+      ? {
+          years: [...form.timing.years],
+          months: [...form.timing.months],
+          days: [...form.timing.days],
+          weekdays: [...form.timing.weekdays],
+          hours: [...form.timing.hours],
+          minutes: [...form.timing.minutes],
+        }
+      : null,
+    params: JSON.parse(JSON.stringify(form.params || {})),
+    max_children: form.max_children,
+    timeout: form.timeout,
+    retries: form.retries,
+    retry_delay: form.retry_delay,
+    catch_up: form.catch_up,
+    detached: form.detached,
+    queue: form.queue,
+    queue_max: form.queue_max,
+    chain: form.chain,
+    chain_error: form.chain_error,
+    notify_success: form.notify_success,
+    notify_fail: form.notify_fail,
+    web_hook: form.web_hook,
+    cpu_limit: form.cpu_limit,
+    cpu_sustain: form.cpu_sustain,
+    memory_limit: form.memory_limit,
+    memory_sustain: form.memory_sustain,
+    log_max_size: form.log_max_size,
+    notes: form.notes,
+  };
+}
+
 function copyAsNew() {
   if (!editingId.value) return;
+  store.setEventCopyDraft(buildEventPayload());
   router.push({ path: '/schedule/new', query: { copy: editingId.value } });
+}
+
+async function runCurrentEvent() {
+  if (!editingId.value) return;
+  if (formRef.value) {
+    const valid = await formRef.value.validate().catch(() => false);
+    if (!valid) return;
+  }
+
+  const eventTitle = form.title.trim() || editingId.value;
+  try {
+    await ElMessageBox.confirm(
+      t('schedule.runConfirmUnsaved', { title: eventTitle }),
+      t('common.confirm'),
+      { type: 'info' }
+    );
+  } catch {
+    return;
+  }
+
+  running.value = true;
+  try {
+    const base = buildEventPayload();
+    const runPayload: Partial<EventItem> = {
+      plugin: base.plugin,
+      timezone: base.timezone,
+      timing: base.timing,
+      params: base.params,
+      timeout: base.timeout,
+      retries: base.retries,
+      retry_delay: base.retry_delay,
+      chain: base.chain,
+      chain_error: base.chain_error,
+      notify_success: base.notify_success,
+      notify_fail: base.notify_fail,
+      web_hook: base.web_hook,
+      cpu_limit: base.cpu_limit,
+      cpu_sustain: base.cpu_sustain,
+      memory_limit: base.memory_limit,
+      memory_sustain: base.memory_sustain,
+      log_max_size: base.log_max_size,
+      notes: base.notes,
+    };
+    const res = await api.runEvent(editingId.value, runPayload);
+    if (res.ids && res.ids.length > 0) {
+      ElMessage.success(t('common.success') + ': ' + res.ids[0]);
+      await router.push('/jobs/' + encodeURIComponent(res.ids[0]));
+    } else {
+      ElMessage.success(t('home.eventQueues') + ': ' + res.queue);
+    }
+  } catch (err) {
+    if (err !== 'cancel' && err instanceof Error) {
+      ElMessage.error(err.message);
+    }
+  } finally {
+    running.value = false;
+  }
+}
+
+async function deleteCurrentEvent() {
+  if (!editingId.value) return;
+  const hasActive = Object.values(store.activeJobs).some((j) => j.event === editingId.value);
+  if (hasActive) {
+    ElMessage.error(t('schedule.cannotDeleteActiveEvent'));
+    return;
+  }
+
+  const eventTitle = form.title.trim() || editingId.value;
+  let confirmMsg = t('schedule.deleteConfirm', { title: eventTitle });
+  if (form.queue && store.eventQueue && store.eventQueue[editingId.value]) {
+    confirmMsg += t('schedule.deleteQueueWarning');
+  }
+
+  try {
+    await ElMessageBox.confirm(confirmMsg, t('common.confirm'), { type: 'warning' });
+  } catch {
+    return;
+  }
+
+  deleting.value = true;
+  try {
+    await api.deleteEvent(editingId.value);
+    await store.refreshAll();
+    ElMessage.success(t('common.success'));
+    await router.push('/schedule');
+  } catch (err) {
+    if (err !== 'cancel' && err instanceof Error) {
+      ElMessage.error(err.message);
+    }
+  } finally {
+    deleting.value = false;
+  }
 }
 
 function goHistory() {
@@ -980,34 +1158,7 @@ async function saveEvent() {
 
   saving.value = true;
   try {
-    const payload: Partial<EventItem> & { reset_cursor?: number } = {
-      title: form.title.trim(),
-      enabled: form.enabled,
-      category: form.category,
-      plugin: form.plugin,
-      timezone: form.timezone,
-      timing: timingEnabled.value ? form.timing : undefined,
-      params: form.params,
-      max_children: form.max_children,
-      timeout: form.timeout,
-      retries: form.retries,
-      retry_delay: form.retry_delay,
-      catch_up: form.catch_up,
-      detached: form.detached,
-      queue: form.queue,
-      queue_max: form.queue_max,
-      chain: form.chain,
-      chain_error: form.chain_error,
-      notify_success: form.notify_success,
-      notify_fail: form.notify_fail,
-      web_hook: form.web_hook,
-      cpu_limit: form.cpu_limit,
-      cpu_sustain: form.cpu_sustain,
-      memory_limit: form.memory_limit,
-      memory_sustain: form.memory_sustain,
-      log_max_size: form.log_max_size,
-      notes: form.notes,
-    };
+    const payload: Partial<EventItem> & { reset_cursor?: number } = buildEventPayload();
 
     if (isEditing.value) {
       if (resetCursorDate.value) {

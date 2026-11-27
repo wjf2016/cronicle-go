@@ -245,14 +245,15 @@ func (e *Engine) onSecondTick(now time.Time) {
 	e.mu.Lock()
 	for id, pj := range e.pendingJobs {
 		if pj.When <= nowUnix {
+			pj.Pending = false
+			pj.When = 0
+			e.activeJobs[id] = pj
 			readyRetries = append(readyRetries, pj)
 			delete(e.pendingJobs, id)
 		}
 	}
 	e.mu.Unlock()
 	for _, rj := range readyRetries {
-		rj.Pending = false
-		rj.When = 0
 		go e.startJobExecution(rj)
 	}
 
@@ -422,16 +423,17 @@ func (e *Engine) LaunchOrQueueEvent(ev *model.Event, scheduledUnix int64, source
 
 // LaunchEvent 检查并发与依赖状态并异步拉起单机作业
 func (e *Engine) LaunchEvent(ev *model.Event, scheduledUnix int64, source, username, apiKey string, overrides map[string]any, chainCtx *model.Job) (string, error) {
-	cat, err := e.store.GetCategory(ev.Category)
+	effEv := applyEventRunOverrides(ev, overrides)
+	cat, err := e.store.GetCategory(effEv.Category)
 	if err != nil {
-		return "", fmt.Errorf("未找到所属分类: %s", ev.Category)
+		return "", fmt.Errorf("未找到所属分类: %s", effEv.Category)
 	}
 	if !cat.Enabled {
 		return "", fmt.Errorf("分类 %q 已禁用", cat.Title)
 	}
-	plug, err := e.store.GetPlugin(ev.Plugin)
+	plug, err := e.store.GetPlugin(effEv.Plugin)
 	if err != nil {
-		return "", fmt.Errorf("未找到执行插件: %s", ev.Plugin)
+		return "", fmt.Errorf("未找到执行插件: %s", effEv.Plugin)
 	}
 	if !plug.Enabled {
 		return "", fmt.Errorf("插件 %q 已禁用", plug.Title)
@@ -482,7 +484,11 @@ func (e *Engine) LaunchEvent(ev *model.Event, scheduledUnix int64, source, usern
 		scheduledUnix = time.Now().Unix()
 	}
 
-	params := mergeDefaultParams(plug, ev.Params)
+	var baseParams map[string]any
+	if effEv.Plugin == ev.Plugin {
+		baseParams = ev.Params
+	}
+	params := mergeDefaultParams(plug, baseParams)
 	if ovParams, ok := overrides["params"].(map[string]any); ok {
 		for k, v := range ovParams {
 			params[k] = v
@@ -511,9 +517,9 @@ func (e *Engine) LaunchEvent(ev *model.Event, scheduledUnix int64, source, usern
 		Command:       plug.Command,
 		Builtin:       plug.Builtin,
 		Cwd:           plug.Cwd,
-		Timezone:      ev.Timezone,
+		Timezone:      effEv.Timezone,
 		Params:        params,
-		Timing:        ev.Timing,
+		Timing:        effEv.Timing,
 		Source:        source,
 		Username:      username,
 		APIKey:        apiKey,
@@ -522,20 +528,20 @@ func (e *Engine) LaunchEvent(ev *model.Event, scheduledUnix int64, source, usern
 		Now:           scheduledUnix,
 		TimeStart:     float64(time.Now().UnixMilli()) / 1000.0,
 		LogFile:       logPath,
-		Chain:         ev.Chain,
-		ChainError:    ev.ChainError,
-		NotifySuccess: firstNonEmpty(ev.NotifySuccess, cat.NotifySuccess),
-		NotifyFail:    firstNonEmpty(ev.NotifyFail, cat.NotifyFail),
-		WebHook:       firstNonEmpty(ev.WebHook, cat.WebHook),
-		Timeout:       ev.Timeout,
-		Retries:       ev.Retries,
-		RetryDelay:    ev.RetryDelay,
-		CPULimit:      firstNonZeroInt(ev.CPULimit, cat.CPULimit, e.cfg.JobCPUMax),
-		CPUSustain:    firstNonZeroInt(ev.CPUSustain, cat.CPUSustain, e.cfg.JobCPUSustain),
-		MemoryLimit:   firstNonZeroInt64(ev.MemoryLimit, cat.MemoryLimit, e.cfg.JobMemoryMax),
-		MemorySustain: firstNonZeroInt(ev.MemorySustain, cat.MemorySustain, e.cfg.JobMemorySustain),
-		LogMaxSize:    firstNonZeroInt64(ev.LogMaxSize, cat.LogMaxSize, e.cfg.JobLogMaxSize),
-		Notes:         ev.Notes,
+		Chain:         effEv.Chain,
+		ChainError:    effEv.ChainError,
+		NotifySuccess: firstNonEmpty(effEv.NotifySuccess, cat.NotifySuccess),
+		NotifyFail:    firstNonEmpty(effEv.NotifyFail, cat.NotifyFail),
+		WebHook:       firstNonEmpty(effEv.WebHook, cat.WebHook),
+		Timeout:       effEv.Timeout,
+		Retries:       effEv.Retries,
+		RetryDelay:    effEv.RetryDelay,
+		CPULimit:      firstNonZeroInt(effEv.CPULimit, cat.CPULimit, e.cfg.JobCPUMax),
+		CPUSustain:    firstNonZeroInt(effEv.CPUSustain, cat.CPUSustain, e.cfg.JobCPUSustain),
+		MemoryLimit:   firstNonZeroInt64(effEv.MemoryLimit, cat.MemoryLimit, e.cfg.JobMemoryMax),
+		MemorySustain: firstNonZeroInt(effEv.MemorySustain, cat.MemorySustain, e.cfg.JobMemorySustain),
+		LogMaxSize:    firstNonZeroInt64(effEv.LogMaxSize, cat.LogMaxSize, e.cfg.JobLogMaxSize),
+		Notes:         effEv.Notes,
 	}
 
 	if chainCtx != nil {
@@ -884,12 +890,114 @@ func firstNonZeroInt64(vals ...int64) int64 {
 	return 0
 }
 
+func applyEventRunOverrides(ev *model.Event, overrides map[string]any) *model.Event {
+	eff := *ev
+	if len(overrides) == 0 {
+		return &eff
+	}
+	if v, ok := overrides["plugin"].(string); ok && strings.TrimSpace(v) != "" {
+		eff.Plugin = strings.TrimSpace(v)
+	}
+	if v, ok := overrides["timezone"].(string); ok {
+		eff.Timezone = v
+	}
+	if v, hasTiming := overrides["timing"]; hasTiming {
+		if tm, ok := overrideTiming(v); ok {
+			eff.Timing = tm
+		}
+	}
+	if v, ok := overrides["chain"].(string); ok {
+		eff.Chain = v
+	}
+	if v, ok := overrides["chain_error"].(string); ok {
+		eff.ChainError = v
+	}
+	if v, ok := overrides["notify_success"].(string); ok {
+		eff.NotifySuccess = v
+	}
+	if v, ok := overrides["notify_fail"].(string); ok {
+		eff.NotifyFail = v
+	}
+	if v, ok := overrides["web_hook"].(string); ok {
+		eff.WebHook = v
+	}
+	if v, ok := overrideInt(overrides["timeout"]); ok && v >= 0 {
+		eff.Timeout = v
+	}
+	if v, ok := overrideInt(overrides["retries"]); ok && v >= 0 {
+		eff.Retries = v
+	}
+	if v, ok := overrideInt(overrides["retry_delay"]); ok && v >= 0 {
+		eff.RetryDelay = v
+	}
+	if v, ok := overrideInt(overrides["cpu_limit"]); ok && v >= 0 {
+		eff.CPULimit = v
+	}
+	if v, ok := overrideInt(overrides["cpu_sustain"]); ok && v >= 0 {
+		eff.CPUSustain = v
+	}
+	if v, ok := overrideInt64(overrides["memory_limit"]); ok && v >= 0 {
+		eff.MemoryLimit = v
+	}
+	if v, ok := overrideInt(overrides["memory_sustain"]); ok && v >= 0 {
+		eff.MemorySustain = v
+	}
+	if v, ok := overrideInt64(overrides["log_max_size"]); ok && v >= 0 {
+		eff.LogMaxSize = v
+	}
+	if v, ok := overrides["notes"].(string); ok {
+		eff.Notes = v
+	}
+	return &eff
+}
+
+func overrideInt(v any) (int, bool) {
+	switch x := v.(type) {
+	case int:
+		return x, true
+	case int64:
+		return int(x), true
+	case float64:
+		return int(x), true
+	default:
+		return 0, false
+	}
+}
+
+func overrideInt64(v any) (int64, bool) {
+	switch x := v.(type) {
+	case int64:
+		return x, true
+	case int:
+		return int64(x), true
+	case float64:
+		return int64(x), true
+	default:
+		return 0, false
+	}
+}
+
+func overrideTiming(v any) (*model.Timing, bool) {
+	if v == nil {
+		return nil, true
+	}
+	if tm, ok := v.(*model.Timing); ok {
+		return tm, true
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return nil, false
+	}
+	var tm model.Timing
+	if err := json.Unmarshal(raw, &tm); err != nil {
+		return nil, false
+	}
+	return &tm, true
+}
+
 func maxFloat(a, b float64) float64 {
 	if a > b {
 		return a
 	}
 	return b
 }
-
-// Unused import guard
-var _ = json.Marshal

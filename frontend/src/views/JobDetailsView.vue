@@ -109,7 +109,10 @@
         <el-col :xs="24" :md="12">
           <el-card shadow="never">
             <template #header>{{ t('jobDetails.perfMetrics') }}</template>
-            <div v-if="hasPerfData" ref="perfChartRef" class="cr-chart-box-sm"></div>
+            <div v-if="hasPerfPieData" ref="perfChartRef" class="cr-chart-box-sm"></div>
+            <div v-else-if="perfTotalSeconds !== null" class="cr-muted">
+              {{ t('jobDetails.totalPerfElapsed') }}: {{ formatDuration(perfTotalSeconds, true) }}
+            </div>
             <div v-else class="cr-muted">{{ t('common.none') }}</div>
           </el-card>
         </el-col>
@@ -196,9 +199,22 @@ const displayJob = computed<Job | null>(() => {
   return fetchedJob.value;
 });
 
-const hasPerfData = computed(() => {
+const hasPerfPieData = computed(() => {
   const j = displayJob.value;
-  return Boolean(j && j.perf && typeof j.perf === 'object' && Object.keys(j.perf).length > 0);
+  return Boolean(
+    j &&
+      j.perf &&
+      typeof j.perf === 'object' &&
+      Object.keys(j.perf).some((k) => k !== 'total')
+  );
+});
+
+const perfTotalSeconds = computed<number | null>(() => {
+  const j = displayJob.value;
+  if (!j || !j.perf || typeof j.perf !== 'object') return null;
+  if (j.perf.total === undefined || j.perf.total === null) return null;
+  const num = Number(j.perf.total);
+  return Number.isFinite(num) ? num : null;
 });
 
 const tableRows = computed(() => {
@@ -285,7 +301,7 @@ function renderExtras() {
     safeInjectUntrustedHTML(htmlReportRef.value, j.html.content);
   }
 
-  if (hasPerfData.value && perfChartRef.value && j.perf && typeof j.perf === 'object') {
+  if (hasPerfPieData.value && perfChartRef.value && j.perf && typeof j.perf === 'object') {
     if (!perfChart) perfChart = echarts.init(perfChartRef.value);
     const data = Object.entries(j.perf)
       .filter(([k]) => k !== 'total')
@@ -342,13 +358,20 @@ async function handleDelete() {
   }
 }
 
-// 当活动作业结束时，自动刷新完整数据库归档结果
+// 当活动作业结束或收到完成事件通知时，自动刷新完整数据库归档结果
 watch(
-  () => Boolean(store.activeJobs[jobId.value]),
-  (wasActive, nowActive) => {
-    if (!wasActive && nowActive) {
-      // ignore
-    } else if (wasActive && !nowActive) {
+  () => ({
+    active: Boolean(store.activeJobs[jobId.value]),
+    completedSeq:
+      store.lastCompletedJob && store.lastCompletedJob.id === jobId.value
+        ? store.lastCompletedJob.seq
+        : 0,
+  }),
+  (next, prev) => {
+    const endedFromActive = prev.active && !next.active;
+    const completedNoticeArrived =
+      next.completedSeq > prev.completedSeq && (!fetchedJob.value || !fetchedJob.value.complete);
+    if (endedFromActive || completedNoticeArrived) {
       loadJob();
     }
   }

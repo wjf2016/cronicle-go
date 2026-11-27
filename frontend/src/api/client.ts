@@ -223,7 +223,10 @@ export const api = {
   async deleteEvent(id: string) {
     await http.delete('/events/' + encodeURIComponent(id));
   },
-  async runEvent(id: string, payload?: { now?: number; params?: Record<string, unknown> }) {
+  async runEvent(
+    id: string,
+    payload?: Partial<EventItem> & { now?: number; params?: Record<string, unknown> }
+  ) {
     const { data } = await http.post<{ code: number; ids: string[]; queue: number }>(
       '/events/' + encodeURIComponent(id) + '/run',
       payload || {}

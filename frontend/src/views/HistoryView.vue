@@ -56,7 +56,7 @@
       </template>
 
       <div class="cr-table-wrapper" tabindex="0" role="region" :aria-label="t('history.title')">
-        <el-table v-loading="loading" :data="rows" stripe>
+        <el-table v-loading="loading" :data="rows" row-key="id" stripe>
           <el-table-column :label="t('home.jobId')" width="150">
             <template #default="{ row }">
               <router-link :to="'/jobs/' + row.id">{{ row.id }}</router-link>

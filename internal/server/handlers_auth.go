@@ -2,10 +2,12 @@ package server
 
 import (
 	"net/http"
+	"net/mail"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"cronicle-go/internal/auth"
 	"cronicle-go/internal/model"
@@ -13,8 +15,28 @@ import (
 
 var (
 	usernameRe = regexp.MustCompile(`^[a-zA-Z0-9\.\-]+$`)
-	emailRe    = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
 )
+
+func isValidEmail(raw string) bool {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return false
+	}
+	for _, r := range trimmed {
+		if unicode.IsSpace(r) {
+			return false
+		}
+	}
+	addr, err := mail.ParseAddress(trimmed)
+	if err != nil || addr.Address != trimmed {
+		return false
+	}
+	at := strings.IndexByte(trimmed, '@')
+	if at <= 0 || at >= len(trimmed)-1 {
+		return false
+	}
+	return true
+}
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -120,7 +142,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, 400, "密码长度至少需要 6 位")
 		return
 	}
-	if !emailRe.MatchString(strings.TrimSpace(req.Email)) {
+	if !isValidEmail(req.Email) {
 		writeError(w, http.StatusBadRequest, 400, "邮箱格式不正确")
 		return
 	}
@@ -254,7 +276,7 @@ func (s *Server) handleUpdateAccount(w http.ResponseWriter, r *http.Request, p *
 		user.FullName = strings.TrimSpace(req.FullName)
 	}
 	if strings.TrimSpace(req.Email) != "" {
-		if !emailRe.MatchString(strings.TrimSpace(req.Email)) {
+		if !isValidEmail(req.Email) {
 			writeError(w, http.StatusBadRequest, 400, "邮箱格式无效")
 			return
 		}
@@ -357,7 +379,7 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request, p *mod
 		writeError(w, http.StatusBadRequest, 400, "密码不能为空且不少于 4 位")
 		return
 	}
-	if !emailRe.MatchString(strings.TrimSpace(req.Email)) {
+	if !isValidEmail(req.Email) {
 		writeError(w, http.StatusBadRequest, 400, "邮箱格式无效")
 		return
 	}
@@ -416,7 +438,7 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request, p *mod
 		u.FullName = strings.TrimSpace(*req.FullName)
 	}
 	if req.Email != nil {
-		if !emailRe.MatchString(strings.TrimSpace(*req.Email)) {
+		if !isValidEmail(*req.Email) {
 			writeError(w, http.StatusBadRequest, 400, "邮箱格式无效")
 			return
 		}

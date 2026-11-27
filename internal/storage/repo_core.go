@@ -306,7 +306,7 @@ func scanEvent(row rowScanner) (*model.Event, error) {
 	ev.CatchUp = intToBool(catchUp)
 	ev.Detached = intToBool(detached)
 	ev.Queue = intToBool(queue)
-	if timingJSON != "" && timingJSON != "{}" && timingJSON != "null" {
+	if timingJSON != "" && timingJSON != "null" {
 		var t model.Timing
 		if json.Unmarshal([]byte(timingJSON), &t) == nil {
 			ev.Timing = &t
@@ -329,7 +329,7 @@ func (s *Store) CreateEvent(ev *model.Event) error {
 	if ev.Params == nil {
 		ev.Params = map[string]any{}
 	}
-	timingJSON := "{}"
+	timingJSON := "null"
 	if ev.Timing != nil {
 		b, _ := json.Marshal(ev.Timing)
 		timingJSON = string(b)
@@ -357,7 +357,7 @@ func (s *Store) UpdateEvent(ev *model.Event) error {
 	if ev.Params == nil {
 		ev.Params = map[string]any{}
 	}
-	timingJSON := "{}"
+	timingJSON := "null"
 	if ev.Timing != nil {
 		b, _ := json.Marshal(ev.Timing)
 		timingJSON = string(b)

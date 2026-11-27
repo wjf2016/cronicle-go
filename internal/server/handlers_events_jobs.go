@@ -1,7 +1,11 @@
 package server
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"runtime"
@@ -124,9 +128,9 @@ func (s *Server) handleUpdateEvent(w http.ResponseWriter, r *http.Request, p *mo
 		Enabled       *bool          `json:"enabled"`
 		Category      *string        `json:"category"`
 		Plugin        *string        `json:"plugin"`
-		Timezone      *string        `json:"timezone"`
-		Timing        *model.Timing  `json:"timing"`
-		Params        map[string]any `json:"params"`
+		Timezone      *string         `json:"timezone"`
+		Timing        json.RawMessage `json:"timing"`
+		Params        map[string]any  `json:"params"`
 		MaxChildren   *int           `json:"max_children"`
 		Timeout       *int           `json:"timeout"`
 		Retries       *int           `json:"retries"`
@@ -186,8 +190,18 @@ func (s *Server) handleUpdateEvent(w http.ResponseWriter, r *http.Request, p *mo
 	if req.Timezone != nil {
 		ev.Timezone = *req.Timezone
 	}
-	if req.Timing != nil {
-		ev.Timing = req.Timing
+	if len(req.Timing) > 0 {
+		trimmedTiming := bytes.TrimSpace(req.Timing)
+		if bytes.Equal(trimmedTiming, []byte("null")) {
+			ev.Timing = nil
+		} else {
+			var parsedTiming model.Timing
+			if err := json.Unmarshal(trimmedTiming, &parsedTiming); err != nil {
+				writeError(w, http.StatusBadRequest, 400, "时间规则格式无效")
+				return
+			}
+			ev.Timing = &parsedTiming
+		}
 	}
 	if req.Params != nil {
 		ev.Params = req.Params
@@ -328,12 +342,120 @@ func (s *Server) handleRunEvent(w http.ResponseWriter, r *http.Request, p *model
 	}
 
 	var req struct {
-		Now    int64          `json:"now"`
-		Params map[string]any `json:"params"`
+		Now           int64           `json:"now"`
+		Plugin        *string         `json:"plugin"`
+		Timezone      *string         `json:"timezone"`
+		Timing        json.RawMessage `json:"timing"`
+		Params        map[string]any  `json:"params"`
+		Timeout       *int            `json:"timeout"`
+		Retries       *int            `json:"retries"`
+		RetryDelay    *int            `json:"retry_delay"`
+		Chain         *string         `json:"chain"`
+		ChainError    *string         `json:"chain_error"`
+		NotifySuccess *string         `json:"notify_success"`
+		NotifyFail    *string         `json:"notify_fail"`
+		WebHook       *string         `json:"web_hook"`
+		CPULimit      *int            `json:"cpu_limit"`
+		CPUSustain    *int            `json:"cpu_sustain"`
+		MemoryLimit   *int64          `json:"memory_limit"`
+		MemorySustain *int            `json:"memory_sustain"`
+		LogMaxSize    *int64          `json:"log_max_size"`
+		Notes         *string         `json:"notes"`
 	}
-	_ = decodeJSONBody(r, &req)
-	if p.Privileges["job_read_only"] == 1 {
-		req.Params = nil
+	if err := decodeJSONBody(r, &req); err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, 400, "请求体 JSON 格式错误")
+		return
+	}
+	if req.Now < 0 {
+		writeError(w, http.StatusBadRequest, 400, "运行时间戳不能为负数")
+		return
+	}
+
+	overrides := map[string]any{}
+	if p.Privileges["job_read_only"] != 1 {
+		if req.Plugin != nil {
+			plugID := strings.TrimSpace(*req.Plugin)
+			if plugID == "" {
+				writeError(w, http.StatusBadRequest, 400, "执行插件不能为空")
+				return
+			}
+			overrides["plugin"] = plugID
+		}
+		if req.Timezone != nil {
+			overrides["timezone"] = strings.TrimSpace(*req.Timezone)
+		}
+		if len(bytes.TrimSpace(req.Timing)) > 0 {
+			trimmedTiming := bytes.TrimSpace(req.Timing)
+			if bytes.Equal(trimmedTiming, []byte("null")) {
+				overrides["timing"] = nil
+			} else {
+				var tm model.Timing
+				if err := json.Unmarshal(trimmedTiming, &tm); err != nil {
+					writeError(w, http.StatusBadRequest, 400, "时间配置格式无效")
+					return
+				}
+				overrides["timing"] = &tm
+			}
+		}
+		if req.Params != nil {
+			overrides["params"] = req.Params
+		}
+		if err := assignNonNegIntOverride(overrides, "timeout", req.Timeout); err != nil {
+			writeError(w, http.StatusBadRequest, 400, err.Error())
+			return
+		}
+		if err := assignNonNegIntOverride(overrides, "retries", req.Retries); err != nil {
+			writeError(w, http.StatusBadRequest, 400, err.Error())
+			return
+		}
+		if err := assignNonNegIntOverride(overrides, "retry_delay", req.RetryDelay); err != nil {
+			writeError(w, http.StatusBadRequest, 400, err.Error())
+			return
+		}
+		if req.Chain != nil {
+			overrides["chain"] = *req.Chain
+		}
+		if req.ChainError != nil {
+			overrides["chain_error"] = *req.ChainError
+		}
+		if req.NotifySuccess != nil {
+			overrides["notify_success"] = *req.NotifySuccess
+		}
+		if req.NotifyFail != nil {
+			overrides["notify_fail"] = *req.NotifyFail
+		}
+		if req.WebHook != nil {
+			overrides["web_hook"] = *req.WebHook
+		}
+		if err := assignNonNegIntOverride(overrides, "cpu_limit", req.CPULimit); err != nil {
+			writeError(w, http.StatusBadRequest, 400, err.Error())
+			return
+		}
+		if err := assignNonNegIntOverride(overrides, "cpu_sustain", req.CPUSustain); err != nil {
+			writeError(w, http.StatusBadRequest, 400, err.Error())
+			return
+		}
+		if req.MemoryLimit != nil {
+			if *req.MemoryLimit < 0 {
+				writeError(w, http.StatusBadRequest, 400, "memory_limit 不能为负数")
+				return
+			}
+			overrides["memory_limit"] = *req.MemoryLimit
+		}
+		if err := assignNonNegIntOverride(overrides, "memory_sustain", req.MemorySustain); err != nil {
+			writeError(w, http.StatusBadRequest, 400, err.Error())
+			return
+		}
+		if req.LogMaxSize != nil {
+			if *req.LogMaxSize < 0 {
+				writeError(w, http.StatusBadRequest, 400, "log_max_size 不能为负数")
+				return
+			}
+			overrides["log_max_size"] = *req.LogMaxSize
+		}
+		if req.Notes != nil {
+			overrides["notes"] = *req.Notes
+		}
 	}
 
 	source := fmt.Sprintf("Manual (%s)", p.Username)
@@ -343,11 +465,6 @@ func (s *Server) handleRunEvent(w http.ResponseWriter, r *http.Request, p *model
 	scheduledNow := req.Now
 	if scheduledNow == 0 {
 		scheduledNow = time.Now().Unix()
-	}
-
-	overrides := map[string]any{}
-	if req.Params != nil {
-		overrides["params"] = req.Params
 	}
 
 	ids, err := s.engine.LaunchOrQueueEvent(ev, scheduledNow, source, p.Username, p.APIKey, overrides, nil)
@@ -667,4 +784,15 @@ func (s *Server) broadcastFilteredSchedule() {
 	if err == nil {
 		s.engine.BroadcastDataChange("schedule", nonNilSlice(items))
 	}
+}
+
+func assignNonNegIntOverride(overrides map[string]any, key string, val *int) error {
+	if val == nil {
+		return nil
+	}
+	if *val < 0 {
+		return fmt.Errorf("%s 不能为负数", key)
+	}
+	overrides[key] = *val
+	return nil
 }

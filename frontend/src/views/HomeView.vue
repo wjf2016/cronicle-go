@@ -45,7 +45,7 @@
         {{ t('home.noActiveJobs') }}
       </div>
       <div v-else class="cr-table-wrapper" tabindex="0" role="region" :aria-label="t('home.activeJobs')">
-        <el-table :data="activeJobList" stripe>
+        <el-table :data="activeJobList" row-key="id" stripe>
           <el-table-column prop="id" :label="t('home.jobId')" width="150">
             <template #default="{ row }">
               <router-link :to="'/jobs/' + row.id">{{ row.id }}</router-link>
@@ -143,7 +143,7 @@
       </div>
 
       <div class="cr-table-wrapper" tabindex="0" role="region" :aria-label="t('home.upcomingEvents')">
-        <el-table :data="upcomingEvents" stripe>
+        <el-table :data="upcomingEvents" row-key="id" stripe>
           <el-table-column :label="t('home.eventName')" min-width="200">
             <template #default="{ row }">
               <router-link :to="'/schedule/' + row.id + '/edit'">{{ row.title }}</router-link>
@@ -268,6 +268,7 @@ const queuedList = computed(() => {
 
 const upcomingEvents = computed(() => {
   const kw = filterKeyword.value.trim().toLowerCase();
+  const currentMinuteEpoch = Math.floor(nowSec.value / 60) * 60;
   const rows = store.schedule
     .filter((ev) => {
       if (!ev.enabled) return false;
@@ -278,7 +279,7 @@ const upcomingEvents = computed(() => {
     })
     .map((ev) => ({
       ...ev,
-      nextEpoch: computeNextRunEpoch(ev.timing, ev.timezone),
+      nextEpoch: computeNextRunEpoch(ev.timing, ev.timezone, currentMinuteEpoch),
     }));
 
   rows.sort((a, b) => {

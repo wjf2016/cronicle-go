@@ -56,26 +56,86 @@ function detectNumInterval(arr: number[], max: number): number | false {
   return interval;
 }
 
-function formatIntegerList(items: number[], ranges: boolean, andWord: string): string {
-  if (!items || !items.length) return '';
-  const sorted = [...items].sort((a, b) => a - b);
-  let values: string[] = sorted.map((n) => String(n));
-  if (ranges) {
-    const groups: number[][] = [];
-    let current: number[] = [];
-    for (let idx = 0; idx < sorted.length; idx++) {
-      if (!current.length || sorted[idx] === current[current.length - 1] + 1) {
-        current.push(sorted[idx]);
-      } else {
-        groups.push(current);
-        current = [sorted[idx]];
-      }
-    }
-    if (current.length) groups.push(current);
-    values = groups.map((g) => (g.length > 2 ? g[0] + ' - ' + g[g.length - 1] : g.join(', ')));
-  }
+function uniqueSortedNumbers(items: number[] | undefined): number[] {
+  if (!items || !items.length) return [];
+  return Array.from(new Set(items)).sort((a, b) => a - b);
+}
+
+function joinWithAnd(values: string[], andWord: string): string {
+  if (!values.length) return '';
   if (values.length === 1) return values[0];
   return values.slice(0, values.length - 1).join(', ') + ' ' + andWord + ' ' + values[values.length - 1];
+}
+
+function buildIntTokens(
+  sorted: number[],
+  ranges: boolean,
+  formatItem: (val: number) => string = (val) => String(val),
+  rangeFormatter?: (start: number, end: number) => string
+): string[] {
+  if (!sorted.length) return [];
+  if (!ranges) {
+    return sorted.map((n) => formatItem(n));
+  }
+  const groups: number[][] = [];
+  let current: number[] = [];
+  for (let idx = 0; idx < sorted.length; idx++) {
+    if (!current.length || sorted[idx] === current[current.length - 1] + 1) {
+      current.push(sorted[idx]);
+    } else {
+      groups.push(current);
+      current = [sorted[idx]];
+    }
+  }
+  if (current.length) groups.push(current);
+
+  const tokens: string[] = [];
+  for (const g of groups) {
+    if (g.length > 2) {
+      tokens.push(
+        rangeFormatter ? rangeFormatter(g[0], g[g.length - 1]) : formatItem(g[0]) + ' - ' + formatItem(g[g.length - 1])
+      );
+    } else {
+      for (const item of g) {
+        tokens.push(formatItem(item));
+      }
+    }
+  }
+  return tokens;
+}
+
+function formatIntegerList(items: number[], ranges: boolean, andWord: string): string {
+  const sorted = uniqueSortedNumbers(items);
+  return joinWithAnd(buildIntTokens(sorted, ranges), andWord);
+}
+
+function formatOrdinalEn(n: number): string {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return n + 'th';
+  const mod10 = n % 10;
+  if (mod10 === 1) return n + 'st';
+  if (mod10 === 2) return n + 'nd';
+  if (mod10 === 3) return n + 'rd';
+  return n + 'th';
+}
+
+function padTwo(n: number): string {
+  return (n < 10 ? '0' : '') + n;
+}
+
+function formatHourLabel(hour: number, isZh: boolean): string {
+  if (isZh) return hour + '时';
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  return (hour % 12 || 12) + suffix;
+}
+
+function formatClockTime(hour: number, minute: number, isZh: boolean): string {
+  const minPad = padTwo(minute);
+  if (isZh) {
+    return hour + ':' + minPad;
+  }
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  return (hour % 12 || 12) + ':' + minPad + suffix;
 }
 
 function getTimezoneAbbr(timezone: string): string {
@@ -95,7 +155,19 @@ function getTimezoneAbbr(timezone: string): string {
   return timezone;
 }
 
-export function summarizeTiming(timing: Timing | undefined, locale: string, timezone?: string): string {
+function formatMinuteInterval(interval: number, startMin: number, isZh: boolean, capitalize: boolean): string {
+  if (interval === 1) {
+    if (isZh) return '每分钟';
+    return capitalize ? 'Every minute' : 'every minute';
+  }
+  let text = isZh ? '每 ' + interval + ' 分钟' : (capitalize ? 'Every ' : 'every ') + interval + ' minutes';
+  if (startMin > 0) {
+    text += isZh ? '，从 :' + padTwo(startMin) + ' 开始' : ' starting at :' + padTwo(startMin);
+  }
+  return text;
+}
+
+export function summarizeTiming(timing: Timing | null | undefined, locale: string, timezone?: string): string {
   const isZh = locale === 'zh-CN';
   if (!timing) {
     return isZh ? '按需执行' : 'On demand';
@@ -122,55 +194,93 @@ export function summarizeTiming(timing: Timing | undefined, locale: string, time
     : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const andWord = isZh ? '和' : 'and';
 
-  const years = timing.years && timing.years.length ? [...timing.years].sort((a, b) => a - b) : [];
-  const monthList = timing.months && timing.months.length ? [...timing.months].sort((a, b) => a - b) : [];
-  const days = timing.days && timing.days.length ? [...timing.days].sort((a, b) => a - b) : [];
-  const wdays = timing.weekdays && timing.weekdays.length ? [...timing.weekdays].sort((a, b) => a - b) : [];
-  const hours = timing.hours && timing.hours.length ? [...timing.hours].sort((a, b) => a - b) : [];
-  const minutes = timing.minutes && timing.minutes.length ? [...timing.minutes].sort((a, b) => a - b) : [];
+  const years = uniqueSortedNumbers(timing.years);
+  const monthList = uniqueSortedNumbers(timing.months);
+  const days = uniqueSortedNumbers(timing.days);
+  const wdays = uniqueSortedNumbers(timing.weekdays);
+  const hours = uniqueSortedNumbers(timing.hours);
+  const minutes = uniqueSortedNumbers(timing.minutes);
 
   const groups: string[] = [];
   const yearText = years.length ? formatIntegerList(years, true, andWord) : '';
-  const monthText = monthList.length ? monthList.map((m) => months[m - 1] || String(m)).join(', ') : '';
-  const dayText = days.length ? formatIntegerList(days, true, andWord) : '';
-  let weekdayText = wdays.length ? wdays.map((d) => weekdays[d] || String(d)).join(', ') : '';
-  const hourText = hours.length
-    ? hours
-        .map((hour) => {
-          if (isZh) return hour + ':00';
-          const suffix = hour >= 12 ? 'PM' : 'AM';
-          return (hour % 12 || 12) + suffix;
-        })
-        .join(', ')
-    : '';
-  const minuteText = minutes.length
-    ? minutes.map((minute) => ':' + (minute < 10 ? '0' : '') + minute).join(', ')
-    : '';
+  const monthTokens = buildIntTokens(monthList, true, (m) => months[m - 1] || String(m));
+  const monthText = joinWithAnd(monthTokens, andWord);
+  const dayTokens = buildIntTokens(days, true, (d) => (isZh ? String(d) : formatOrdinalEn(d)));
+  const dayText = joinWithAnd(dayTokens, andWord);
 
+  let weekdayText = '';
+  if (wdays.length) {
+    if (wdays.length === 5 && wdays[0] === 1 && wdays[4] === 5) {
+      weekdayText = isZh ? '工作日' : 'weekdays';
+    } else {
+      const wdayTokens = buildIntTokens(wdays, true, (d) =>
+        isZh ? weekdays[d] || String(d) : (weekdays[d] || String(d)) + 's'
+      );
+      weekdayText = joinWithAnd(wdayTokens, andWord);
+    }
+  }
+
+  const hourTokens = buildIntTokens(
+    hours,
+    true,
+    (h) => formatHourLabel(h, isZh),
+    isZh ? (s, e) => s + ' - ' + e + '时' : undefined
+  );
+  const hourText = joinWithAnd(hourTokens, andWord);
+
+  const minuteTokens = buildIntTokens(minutes, false, (m) => ':' + padTwo(m));
+  const minuteText = joinWithAnd(minuteTokens, andWord);
+
+  let dayCompressed = false;
   if (yearText) {
     groups.push(isZh ? yearText + '年' : 'in ' + yearText);
+    if (monthText) groups.push(monthText);
+  } else if (monthText) {
+    if (!isZh && monthList.length === 1 && days.length === 1 && wdays.length === 0) {
+      groups.push('on ' + monthText + ' ' + dayText);
+      dayCompressed = true;
+    } else {
+      groups.push(isZh ? monthText : 'in ' + monthText);
+    }
   }
-  if (monthText) {
-    groups.push(isZh ? monthText : 'in ' + monthText);
-  }
-  if (dayText) {
-    groups.push(isZh ? '每月 ' + dayText + ' 日' : 'Monthly on the ' + dayText);
+
+  if (dayText && !dayCompressed) {
+    if (monthText || weekdayText) {
+      groups.push(isZh ? dayText + ' 日' : 'on the ' + dayText);
+    } else {
+      groups.push(isZh ? '每月 ' + dayText + ' 日' : 'Monthly on the ' + dayText);
+    }
   }
   if (weekdayText) {
-    if (!isZh && weekdayText === 'Monday, Tuesday, Wednesday, Thursday, Friday') {
-      weekdayText = 'weekdays';
-    }
     groups.push(isZh ? weekdayText : 'on ' + weekdayText);
   }
 
-  if (hours.length === 1 && minutes.length === 1) {
-    const timeStr = isZh
-      ? hours[0] + ':' + (minutes[0] < 10 ? '0' : '') + minutes[0]
-      : hourText.replace(/(AM|PM)$/, minuteText + '$1');
-    if (groups.length) {
-      groups.push(isZh ? timeStr : 'at ' + timeStr);
+  if (hours.length > 0 && minutes.length > 0) {
+    if (hours.length * minutes.length <= 6) {
+      const times: string[] = [];
+      for (const h of hours) {
+        for (const m of minutes) {
+          times.push(formatClockTime(h, m, isZh));
+        }
+      }
+      const timeStr = joinWithAnd(times, andWord);
+      if (groups.length) {
+        groups.push(isZh ? timeStr : 'at ' + timeStr);
+      } else {
+        groups.push(isZh ? '每天 ' + timeStr : 'Daily at ' + timeStr);
+      }
     } else {
-      groups.push(isZh ? '每天 ' + timeStr : 'Daily at ' + timeStr);
+      if (groups.length) {
+        groups.push(isZh ? hourText : 'at ' + hourText);
+      } else {
+        groups.push(isZh ? '每天 ' + hourText : 'Daily at ' + hourText);
+      }
+      const interval = detectNumInterval(minutes, 60);
+      if (interval) {
+        groups.push(formatMinuteInterval(interval, minutes[0], isZh, false));
+      } else {
+        groups.push(isZh ? '在 ' + minuteText : 'on the ' + minuteText);
+      }
     }
   } else if (hourText) {
     if (groups.length) {
@@ -178,23 +288,23 @@ export function summarizeTiming(timing: Timing | undefined, locale: string, time
     } else {
       groups.push(isZh ? '每天 ' + hourText : 'Daily at ' + hourText);
     }
+    groups.push(isZh ? '每分钟' : 'every minute');
   } else if (minutes.length) {
     const interval = detectNumInterval(minutes, 60);
     if (interval) {
-      let text = isZh ? '每 ' + interval + ' 分钟' : 'Every ' + interval + ' minutes';
-      if (minutes[0] > 0) {
-        const minPad = (minutes[0] < 10 ? '0' : '') + minutes[0];
-        text += isZh ? '，从 :' + minPad + ' 开始' : ' starting at :' + minPad;
-      }
-      groups.push(text);
+      groups.push(formatMinuteInterval(interval, minutes[0], isZh, groups.length === 0));
     } else {
       groups.push(isZh ? '每小时' : 'Hourly');
+      groups.push(isZh ? '在 ' + minuteText : 'on the ' + minuteText);
     }
   } else {
     groups.push(isZh ? '每分钟' : 'Every minute');
   }
 
   let output = groups.join(isZh ? '，' : ', ');
+  if (!isZh && output.length > 0) {
+    output = output.charAt(0).toUpperCase() + output.slice(1);
+  }
   const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
   if (timezone && timezone !== localTz) {
     output += ' (' + getTimezoneAbbr(timezone) + ')';
@@ -202,10 +312,14 @@ export function summarizeTiming(timing: Timing | undefined, locale: string, time
   return output;
 }
 
-export function computeNextRunEpoch(timing: Timing | undefined, timezone: string): number | null {
+export function computeNextRunEpoch(
+  timing: Timing | null | undefined,
+  timezone: string,
+  nowEpochSec?: number
+): number | null {
   if (!timing) return null;
-  const now = new Date();
-  const baseMs = Math.floor(now.getTime() / 60000) * 60000 + 60000;
+  const nowMs = nowEpochSec !== undefined ? nowEpochSec * 1000 : Date.now();
+  const baseMs = Math.floor(nowMs / 60000) * 60000 + 60000;
   const maxSteps = 60 * 24 * 31; // 向前最多推算 31 天
 
   let fmt: Intl.DateTimeFormat | null = null;

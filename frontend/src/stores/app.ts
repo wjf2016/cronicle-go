@@ -30,6 +30,8 @@ interface AppState {
   ws: WebSocket | null;
   wsReconnectTimer: number | null;
   logSubscribers: Record<string, Set<(chunk: string) => void>>;
+  lastCompletedJob: { id: string; seq: number } | null;
+  eventCopyDraft: Partial<EventItem> | null;
   locale: 'zh-CN' | 'en';
   theme: 'light' | 'dark' | 'auto';
 }
@@ -70,6 +72,8 @@ export const useAppStore = defineStore('app', {
     ws: null,
     wsReconnectTimer: null,
     logSubscribers: {},
+    lastCompletedJob: null,
+    eventCopyDraft: null,
     locale: (localStorage.getItem('cronicle_locale') as 'zh-CN' | 'en') || 'zh-CN',
     theme: (localStorage.getItem('cronicle_theme') as 'light' | 'dark' | 'auto') || 'auto',
   }),
@@ -103,6 +107,16 @@ export const useAppStore = defineStore('app', {
     setLocale(locale: 'zh-CN' | 'en') {
       this.locale = locale;
       localStorage.setItem('cronicle_locale', locale);
+    },
+
+    setEventCopyDraft(draft: Partial<EventItem> | null) {
+      this.eventCopyDraft = draft;
+    },
+
+    consumeEventCopyDraft(): Partial<EventItem> | null {
+      const draft = this.eventCopyDraft;
+      this.eventCopyDraft = null;
+      return draft;
     },
 
     async init() {
@@ -219,6 +233,8 @@ export const useAppStore = defineStore('app', {
               const nextActive = Object.assign({}, this.activeJobs);
               delete nextActive[msg.data.job.id];
               this.activeJobs = nextActive;
+              const prevSeq = this.lastCompletedJob ? this.lastCompletedJob.seq : 0;
+              this.lastCompletedJob = { id: msg.data.job.id, seq: prevSeq + 1 };
             }
           } else if (msg.type === 'job_log' && msg.job_id) {
             const subs = this.logSubscribers[msg.job_id];
