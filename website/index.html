@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="基于 Go + Vue 3 完全重构的单机版 Cronicle 调度平台，单文件二进制零外部运行时依赖，原生支持 Windows 与 Linux。" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Cronicle Go — 零外部依赖的单机定时任务调度与执行平台</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..750;1,9..40,400..750&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="nav.skip">跳转到正文</a>
+
+    <header class="site-header">
+      <div class="container nav-wrap">
+        <div class="nav-brand">
+          <a class="brand" href="#main" aria-label="Cronicle Go">
+            <img src="./favicon.svg" alt="" width="26" height="26" />
+            <span>Cronicle Go</span>
+          </a>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Primary">
+          <a href="#features" data-i18n="nav.features">核心特性</a>
+          <a href="#comparison" data-i18n="nav.comparison">原版对比</a>
+          <a href="#plugins" data-i18n="nav.plugins">插件协议</a>
+          <a href="#deploy" data-i18n="nav.deploy">部署构建</a>
+          <a href="./docs.html" data-i18n="nav.docs">文档</a>
+        </nav>
+
+        <div class="nav-actions">
+          <a id="repo-pill-link" class="gh-pill" href="./docs.html">
+            <svg
+              class="star-icon"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+              <path
+                d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+            </svg>
+            <span class="gh-label" data-i18n="nav.star">源码</span>
+          </a>
+          <button
+            id="lang-switch-btn"
+            class="lang-switch"
+            type="button"
+            lang="en"
+            aria-label="Switch to English"
+            data-i18n="nav.langSwitch">
+            EN
+          </button>
+          <a
+            class="button button-small button-primary"
+            href="#deploy"
+            data-i18n="nav.quickStart"
+            >快速开始</a
+          >
+          <button
+            id="menu-toggle"
+            class="menu-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="mobile-nav"
+            aria-label="展开导航">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+              <path d="M4 6h16" />
+              <path d="M4 12h16" />
+              <path d="M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <nav
+        id="mobile-nav"
+        class="mobile-nav"
+        aria-label="Mobile Navigation"
+        hidden>
+        <a href="#features" data-i18n="nav.features">核心特性</a>
+        <a href="#comparison" data-i18n="nav.comparison">原版对比</a>
+        <a href="#plugins" data-i18n="nav.plugins">插件协议</a>
+        <a href="#deploy" data-i18n="nav.deploy">部署构建</a>
+        <a href="./docs.html" data-i18n="nav.docs">文档</a>
+        <button
+          id="mobile-lang-switch"
+          type="button"
+          style="
+            text-align: left;
+            padding: 9px 10px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent);
+          ">
+          English
+        </button>
+      </nav>
+    </header>
+
+    <main id="main">
+      <!-- Hero -->
+      <section class="hero frame-section" aria-labelledby="hero-title">
+        <div class="frame-inner hero-inner">
+          <div class="hero-header">
+            <div class="hero-meta-row">
+              <p class="hero-meta mono" data-i18n="hero.meta">
+                MIT 开源 · Windows / Linux · 单文件二进制 · 零外部依赖
+              </p>
+              <button
+                id="rotator-pause-btn"
+                class="rotator-pause"
+                type="button">
+                暂停轮播
+              </button>
+            </div>
+
+            <h1 id="hero-title" class="hero-title">
+              <span data-i18n="hero.titlePrefix">单机、零依赖的</span>
+              <span class="title-slot">
+                <span id="rotator-word" class="title-slot-word">定时调度</span>
+              </span>
+              <span data-i18n="hero.titleSuffix">平台</span>
+            </h1>
+
+            <p class="hero-description">
+              <span data-i18n="hero.descLine1"
+                >无需预装 Node.js、无需 CGO、无需外部数据库，单个可执行文件内置
+                Vue 3 控制台与嵌入式 SQLite。</span
+              ><br />
+              <span data-i18n="hero.descLine2"
+                >专为单机自动化与轻量快速部署而生，无论本地主机还是公网云服务器均可开箱即用，解决原版
+                Windows 兼容与繁琐部署痛点。</span
+              >
+            </p>
+
+            <div class="hero-actions">
+              <a
+                class="button button-primary"
+                href="#deploy"
+                data-i18n="hero.ctaPrimary"
+                >获取与快速开始</a
+              >
+              <a
+                class="button button-outline"
+                href="#comparison"
+                data-i18n="hero.ctaSecondary"
+                >查看原版对比</a
+              >
+            </div>
+
+            <div class="hero-command-strip">
+              <span data-i18n="hero.cmdLabel">一键构建双端单文件：</span>
+              <code id="hero-build-cmd" data-i18n="hero.cmdText"
+                >.\build.ps1</code
+              >
+              <button
+                class="copy-mini-btn"
+                type="button"
+                data-copy-target="#hero-build-cmd"
+                data-i18n="hero.copyBtn">
+                复制
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Simulated Workbench -->
+          <div
+            id="hero-workbench"
+            class="workbench"
+            data-wb-theme="light"
+            aria-label="Interactive Cronicle Go Console Preview">
+            <div class="wb-titlebar">
+              <div class="window-dots" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </div>
+              <span class="wb-brand">
+                <img src="./favicon.svg" alt="" width="16" height="16" />
+                <span data-i18n="workbench.brand">CRONICLE GO</span>
+              </span>
+              <span class="wb-addr" data-i18n="workbench.addr"
+                >127.0.0.1:3012</span
+              >
+              <span class="wb-connected">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span data-i18n="workbench.wsConnected"
+                  >WebSocket 实时连接</span
+                >
+              </span>
+              <button
+                id="wb-theme-btn"
+                class="wb-theme-btn"
+                type="button"
+                aria-label="切换控制台预览明暗主题">
+                <svg
+                  class="wb-theme-moon"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+                <svg
+                  class="wb-theme-sun"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path
+                    d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="wb-main">
+              <div class="wb-rail" role="tablist" aria-label="Console views">
+                <button
+                  class="wb-rail-btn"
+                  type="button"
+                  data-wb-view="schedule"
+                  aria-selected="true"
+                  title="Schedule">
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <path d="M16 2v4M8 2v4M3 10h18" />
+                  </svg>
+                </button>
+                <button
+                  class="wb-rail-btn"
+                  type="button"
+                  data-wb-view="job"
+                  aria-selected="false"
+                  title="Live Job & Logs">
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true">
+                    <polyline points="4 17 10 11 4 5" />
+                    <line x1="12" y1="19" x2="20" y2="19" />
+                  </svg>
+                </button>
+                <button
+                  class="wb-rail-btn"
+                  type="button"
+                  data-wb-view="keys"
+                  aria-selected="false"
+                  title="API Keys & RBAC">
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true">
+                    <circle cx="7.5" cy="15.5" r="5.5" />
+                    <path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="wb-workspace">
+                <div class="wb-list-pane">
+                  <div class="wb-pane-bar">
+                    <span id="wb-list-title">事件列表 (4)</span>
+                    <span id="wb-list-badge" class="wb-pill ok"
+                      >调度器运行中</span
+                    >
+                  </div>
+                  <div id="wb-row-list" class="wb-row-list"></div>
+                </div>
+
+                <div class="wb-detail-pane">
+                  <div class="wb-pane-bar">
+                    <span id="wb-detail-title">事件详情与操作</span>
+                    <button id="wb-run-btn" class="wb-run-btn" type="button">
+                      立即执行
+                    </button>
+                  </div>
+                  <div id="wb-detail-body" class="wb-detail-body"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Core Features -->
+      <section
+        id="features"
+        class="frame-section"
+        aria-labelledby="features-title">
+        <div class="frame-inner section-pad">
+          <div class="section-head" data-reveal>
+            <div>
+              <p class="section-eyebrow mono" data-i18n="features.eyebrow">
+                Architecture & Capabilities
+              </p>
+              <h2 id="features-title" data-i18n="features.title">
+                为单机交付重新设计的全部核心能力
+              </h2>
+              <p class="section-sub" data-i18n="features.sub">
+                保留 Cronicle 最受喜爱的调度心智模型，同时用现代 Go + Vue 3
+                工程栈消除运维负担。
+              </p>
+            </div>
+          </div>
+
+          <div id="feature-grid" class="feature-grid" data-reveal>
+            <article class="feature-cell">
+              <div class="feature-icon" aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path
+                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                </svg>
+              </div>
+              <h3></h3>
+              <p></p>
+              <span class="feature-tag"></span>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-icon" aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <rect x="2" y="3" width="20" height="14" rx="2" />
+                  <path d="M8 21h8M12 17v4" />
+                </svg>
+              </div>
+              <h3></h3>
+              <p></p>
+              <span class="feature-tag"></span>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-icon" aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+              </div>
+              <h3></h3>
+              <p></p>
+              <span class="feature-tag"></span>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-icon" aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path
+                    d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path
+                    d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              </div>
+              <h3></h3>
+              <p></p>
+              <span class="feature-tag"></span>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-icon" aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                </svg>
+              </div>
+              <h3></h3>
+              <p></p>
+              <span class="feature-tag"></span>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-icon" aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+              </div>
+              <h3></h3>
+              <p></p>
+              <span class="feature-tag"></span>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comparison with Original Cronicle -->
+      <section
+        id="comparison"
+        class="frame-section"
+        aria-labelledby="comparison-title">
+        <div class="frame-inner section-pad">
+          <div class="section-head" data-reveal>
+            <div>
+              <p class="section-eyebrow mono" data-i18n="comparison.eyebrow">
+                Why Cronicle Go
+              </p>
+              <h2 id="comparison-title" data-i18n="comparison.title">
+                与原版 Cronicle (Node.js) 对比：直击部署与运维痛点
+              </h2>
+              <p class="section-sub" data-i18n="comparison.sub">
+                如果你只需要稳定可靠的单机定时调度与极简运维部署（无论是本地主机还是公网云服务器），原版
+                Node.js 集群体系都带来了大量不必要的复杂度。
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="table-wrapper"
+            tabindex="0"
+            role="region"
+            aria-labelledby="cmp-caption"
+            data-reveal>
+            <table id="cmp-table" class="cmp-table">
+              <caption id="cmp-caption" data-i18n="comparison.caption">
+                原版 Cronicle (v0.9.x) 与 Cronicle Go 的核心工程维度对比
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="comparison.colDimension">
+                    对比维度
+                  </th>
+                  <th scope="col" data-i18n="comparison.colOld">
+                    原版 Cronicle (Node.js)
+                  </th>
+                  <th scope="col" class="col-new" data-i18n="comparison.colNew">
+                    Cronicle Go (本版本)
+                  </th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <p class="scope-note" data-i18n="comparison.scopeNote"></p>
+        </div>
+      </section>
+
+      <!-- Plugins & Integrations -->
+      <section
+        id="plugins"
+        class="frame-section"
+        aria-labelledby="plugins-title">
+        <div class="frame-inner section-pad">
+          <div class="section-head" data-reveal>
+            <div>
+              <p class="section-eyebrow mono" data-i18n="plugins.eyebrow">
+                Plugins & Integrations
+              </p>
+              <h2 id="plugins-title" data-i18n="plugins.title">
+                原生内置插件与标准 JSON Lines 扩展协议
+              </h2>
+              <p class="section-sub" data-i18n="plugins.sub">
+                开箱内置三大常用执行器，同时完全支持通过 stdin/stdout JSON Lines
+                接入 Python、Node.js、Go 或任意脚本。
+              </p>
+            </div>
+          </div>
+
+          <div data-reveal>
+            <div
+              id="plugin-tablist"
+              class="tablist-wrap"
+              role="tablist"
+              aria-label="Plugin examples">
+              <button
+                id="tab-shell"
+                class="tab-btn"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                tabindex="0"></button>
+              <button
+                id="tab-url"
+                class="tab-btn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                tabindex="-1"></button>
+              <button
+                id="tab-external"
+                class="tab-btn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                tabindex="-1"></button>
+              <button
+                id="tab-notify"
+                class="tab-btn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                tabindex="-1"></button>
+            </div>
+
+            <div role="tabpanel" aria-labelledby="tab-shell" tabindex="0">
+              <div class="panel-inner">
+                <div class="panel-info">
+                  <h3></h3>
+                  <p class="panel-desc"></p>
+                  <ul class="panel-bullets"></ul>
+                </div>
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="code-title"></span>
+                    <button class="code-copy-btn" type="button"></button>
+                  </div>
+                  <pre><code></code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div role="tabpanel" aria-labelledby="tab-url" hidden="until-found">
+              <div class="panel-inner">
+                <div class="panel-info">
+                  <h3></h3>
+                  <p class="panel-desc"></p>
+                  <ul class="panel-bullets"></ul>
+                </div>
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="code-title"></span>
+                    <button class="code-copy-btn" type="button"></button>
+                  </div>
+                  <pre><code></code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div
+              role="tabpanel"
+              aria-labelledby="tab-external"
+              hidden="until-found">
+              <div class="panel-inner">
+                <div class="panel-info">
+                  <h3></h3>
+                  <p class="panel-desc"></p>
+                  <ul class="panel-bullets"></ul>
+                </div>
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="code-title"></span>
+                    <button class="code-copy-btn" type="button"></button>
+                  </div>
+                  <pre><code></code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div
+              role="tabpanel"
+              aria-labelledby="tab-notify"
+              hidden="until-found">
+              <div class="panel-inner">
+                <div class="panel-info">
+                  <h3></h3>
+                  <p class="panel-desc"></p>
+                  <ul class="panel-bullets"></ul>
+                </div>
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="code-title"></span>
+                    <button class="code-copy-btn" type="button"></button>
+                  </div>
+                  <pre><code></code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Deploy & Build -->
+      <section id="deploy" class="frame-section" aria-labelledby="deploy-title">
+        <div class="frame-inner section-pad">
+          <div class="section-head" data-reveal>
+            <div>
+              <p class="section-eyebrow mono" data-i18n="deploy.eyebrow">
+                Deploy & Build
+              </p>
+              <h2 id="deploy-title" data-i18n="deploy.title">
+                几秒钟完成部署或源码构建
+              </h2>
+              <p class="section-sub" data-i18n="deploy.sub">
+                无论作为生产单机守护进程运行，还是基于源码二次开发与双端交叉编译，流程都极度克制清晰。
+              </p>
+            </div>
+          </div>
+
+          <div class="deploy-grid" data-reveal>
+            <article class="deploy-card">
+              <div class="deploy-card-head">
+                <h3></h3>
+                <span class="deploy-badge"></span>
+              </div>
+              <p></p>
+              <div class="code-card">
+                <div class="code-head">
+                  <span class="code-title"></span>
+                  <button class="code-copy-btn" type="button"></button>
+                </div>
+                <pre><code></code></pre>
+              </div>
+            </article>
+
+            <article class="deploy-card">
+              <div class="deploy-card-head">
+                <h3></h3>
+                <span class="deploy-badge"></span>
+              </div>
+              <p></p>
+              <div class="code-card">
+                <div class="code-head">
+                  <span class="code-title"></span>
+                  <button class="code-copy-btn" type="button"></button>
+                </div>
+                <pre><code></code></pre>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Open Source CTA -->
+      <section class="frame-section" aria-labelledby="oss-title">
+        <div class="frame-inner oss-inner" data-reveal>
+          <div class="oss-copy">
+            <h2 id="oss-title" data-i18n="oss.title">
+              准备好用单文件替代繁琐的定时任务运维了吗？
+            </h2>
+            <p data-i18n="oss.desc">
+              Cronicle Go 基于 MIT
+              协议开源。欢迎查看源码、阅读架构决策记录（ADR），或直接编译部署到你的
+              Windows / Linux 主机。
+            </p>
+          </div>
+          <div class="oss-actions">
+            <a
+              class="button button-primary"
+              href="./docs.html"
+              data-i18n="oss.btnDocs"
+              >阅读在线文档</a
+            >
+            <a
+              class="button button-outline"
+              href="./docs.html#adr"
+              data-i18n="oss.btnAdr"
+              >查看架构决策 (ADR)</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="#main">
+              <img src="./favicon.svg" alt="" width="24" height="24" />
+              <span>Cronicle Go</span>
+            </a>
+            <p data-i18n="footer.desc">
+              基于 Go + Vue 3 完全重构的单机零依赖任务调度与执行平台。
+            </p>
+          </div>
+
+          <div class="footer-col">
+            <h4 data-i18n="footer.colDocs">文档与规范</h4>
+            <ul id="footer-links-docs"></ul>
+          </div>
+
+          <div class="footer-col">
+            <h4 data-i18n="footer.colArch">架构决策 (ADR)</h4>
+            <ul id="footer-links-arch"></ul>
+          </div>
+
+          <div class="footer-col">
+            <h4 data-i18n="footer.colProject">项目仓库</h4>
+            <ul id="footer-links-project"></ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span data-i18n="footer.copyright"
+            >Cronicle Go · MIT License · v1.0.0-go</span
+          >
+          <span class="mono" data-i18n="footer.builtWith"
+            >Go 1.26 · Pure-Go SQLite · Vue 3 · Vite 8</span
+          >
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

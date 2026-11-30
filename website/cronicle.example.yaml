@@ -1,0 +1,75 @@
+# Cronicle Go 单机版配置示例（已脱敏）
+#
+# 使用方法：复制本文件为 cronicle.yaml 后按需修改
+#   cp cronicle.example.yaml cronicle.yaml        # Linux / macOS
+#   copy cronicle.example.yaml cronicle.yaml      # Windows
+#
+# 真实的 cronicle.yaml 已在 .gitignore 中忽略，不会入库。
+#
+# listen_addr 仅允许 "127.0.0.1"（仅本机访问）或 "0.0.0.0"（监听所有网卡）
+# data_dir / log_dir / queue_dir / db_path 支持相对路径，均相对于可执行文件所在目录解析；
+# 推荐保持相对路径，便于整目录迁移到其他机器
+#
+# open_browser 默认不写入配置：Windows 启动时自动打开浏览器，Linux 始终不打开。
+# 如需固定行为，取消下一行注释并改为 true / false
+# open_browser: true
+
+listen_addr: 127.0.0.1
+http_port: 3012
+base_app_url: ""
+data_dir: data
+db_path: ""
+log_dir: logs
+queue_dir: queue
+# 会话与 API Key 的 HMAC 签名密钥，生产环境务必改为足够长的随机字符串：
+#   openssl rand -hex 32
+# 留空或填 CHANGE_ME 时程序会在每次启动时随机生成，导致重启后所有登录会话失效。
+secret_key: CHANGE_ME
+tls_enabled: false
+tls_cert_file: ""
+tls_key_file: ""
+scheduler_startup_grace: 3
+maintenance_time: "04:00"
+list_row_max: 10000
+job_data_expire_days: 180
+child_kill_timeout: 10
+max_jobs: 0
+track_manual_jobs: false
+job_memory_max: 1073741824
+job_memory_sustain: 0
+job_cpu_max: 0
+job_cpu_sustain: 0
+job_log_max_size: 0
+job_env: {}
+debug_level: 5
+session_expire_days: 30
+max_failed_logins_per_hour: 10
+free_accounts: false
+allow_password_recovery: false
+default_privileges:
+    abort_events: 0
+    admin: 0
+    create_events: 1
+    delete_events: 1
+    edit_events: 1
+    run_events: 0
+    state_update: 0
+universal_web_hook: ""
+web_hook_text_templates:
+    job_complete: 'Job completed successfully on [hostname]: [event_title] [job_details_url]'
+    job_failure: 'Job failed on [hostname]: [event_title]: Error [code]: [description] [job_details_url]'
+    job_launch_failure: 'Failed to launch scheduled event: [event_title]: [description] [edit_event_url]'
+    job_start: 'Job started on [hostname]: [event_title] [job_details_url]'
+web_hook_custom_data: {}
+web_hook_config_keys: []
+email_on_manual_abort: false
+smtp:
+    enabled: false
+    hostname: localhost
+    port: 25
+    username: ""
+    password: ""
+    from: admin@localhost
+    tls_mode: starttls
+    skip_cert_verify: false
+    max_emails_per_day: 0

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cronicle Go 官方文档：CLI 参数、cronicle.yaml 配置、RESTful API 与 WebSocket 接口、架构决策记录（ADR）及领域词汇表。">
+  <meta name="theme-color" content="#ffffff">
+  <title>文档中心 — Cronicle Go</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..750;1,9..40,400..750&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body data-page="docs">
+  <a class="skip-link" href="#main" data-i18n="nav.skip">跳转到正文</a>
+
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <div class="nav-brand">
+        <a class="brand" href="./index.html" aria-label="Cronicle Go">
+          <img src="./favicon.svg" alt="" width="26" height="26">
+          <span>Cronicle Go</span>
+        </a>
+      </div>
+
+      <nav class="desktop-nav" aria-label="Primary">
+        <a href="./index.html#features" data-i18n="nav.features">核心特性</a>
+        <a href="./index.html#comparison" data-i18n="nav.comparison">原版对比</a>
+        <a href="./index.html#plugins" data-i18n="nav.plugins">插件协议</a>
+        <a href="./index.html#deploy" data-i18n="nav.deploy">部署构建</a>
+        <a href="./docs.html" aria-current="page" data-i18n="nav.docs">文档</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a id="repo-pill-link" class="gh-pill" href="./docs.html#adr">
+          <svg class="star-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+          </svg>
+          <span class="gh-label" data-i18n="nav.star">源码</span>
+        </a>
+        <button id="lang-switch-btn" class="lang-switch" type="button" lang="en" aria-label="Switch to English" data-i18n="nav.langSwitch">EN</button>
+        <a class="button button-small button-primary" href="./index.html#deploy" data-i18n="nav.quickStart">快速开始</a>
+        <button id="menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="展开导航">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16" />
+            <path d="M4 12h16" />
+            <path d="M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile Navigation" hidden>
+      <a href="./index.html#features" data-i18n="nav.features">核心特性</a>
+      <a href="./index.html#comparison" data-i18n="nav.comparison">原版对比</a>
+      <a href="./index.html#plugins" data-i18n="nav.plugins">插件协议</a>
+      <a href="./index.html#deploy" data-i18n="nav.deploy">部署构建</a>
+      <a href="./docs.html" aria-current="page" data-i18n="nav.docs">文档</a>
+      <button id="mobile-lang-switch" type="button" style="text-align:left;padding:9px 10px;font-size:14px;font-weight:600;color:var(--accent)">English</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="frame-section">
+      <div class="frame-inner" style="padding-block: 44px 36px;">
+        <p class="section-eyebrow mono" data-i18n="docsPage.heroEyebrow">Documentation</p>
+        <h1 class="hero-title" style="font-size: clamp(28px, 3.6vw, 40px);" data-i18n="docsPage.heroTitle">Cronicle Go 使用与架构文档</h1>
+        <p class="section-sub" data-i18n="docsPage.heroSub">涵盖 CLI 参数、cronicle.yaml 配置、RESTful API / WebSocket 接口、架构决策记录（ADR）及领域词汇表。</p>
+      </div>
+    </section>
+
+    <section class="frame-section">
+      <div class="frame-inner docs-layout">
+        <aside class="docs-sidebar" aria-label="Documentation sections">
+          <span class="docs-sidebar-title" data-i18n="docsPage.sidebarTitle">文档目录</span>
+          <a href="#cli" data-i18n="docsPage.navCli">命令行参数</a>
+          <a href="#config" data-i18n="docsPage.navConfig">配置文件说明</a>
+          <a href="#api" data-i18n="docsPage.navApi">REST API 与 WS</a>
+          <a href="#adr" data-i18n="docsPage.navAdr">架构决策 (ADR)</a>
+          <a href="#glossary" data-i18n="docsPage.navGlossary">领域词汇表</a>
+        </aside>
+
+        <div class="docs-content">
+          <!-- CLI -->
+          <section id="cli" class="doc-block">
+            <h2 data-i18n="docsPage.navCli">命令行参数</h2>
+            <p data-lang-block="zh-CN">首次启动若未检测到配置文件，将在可执行文件同级目录自动生成默认 <code>cronicle.yaml</code>，并初始化唯一管理员账号 <code>admin</code>（终端打印随机 12 位初始密码）。</p>
+            <p data-lang-block="en" hidden>When launched without a config file, Cronicle Go automatically writes a default <code>cronicle.yaml</code> next to the executable and initializes the sole <code>admin</code> account with a random 12-character password printed to the terminal.</p>
+            <div class="code-card">
+              <div class="code-head">
+                <span class="code-title">cronicle --help</span>
+                <button class="code-copy-btn" type="button">Copy</button>
+              </div>
+              <pre><code>cronicle [flags]
+cronicle version
+
+  -c, --config string     Config file path (.yaml / .yml / .json)
+  -l, --listen string     Listen address (127.0.0.1 or 0.0.0.0 only)
+  -p, --port int          HTTP/HTTPS port (default 3012)
+  -d, --data-dir string   Data directory path
+      --base-url string   External base URL (for Webhook/notification links)
+      --tls-cert string   TLS certificate path
+      --tls-key string    TLS private key path
+      --no-open           Do not open browser automatically on startup
+      --debug             Enable debug logging (debug_level=9)
+  -v, --version           Print version information</code></pre>
+            </div>
+          </section>
+
+          <!-- Config -->
+          <section id="config" class="doc-block">
+            <h2 data-i18n="docsPage.navConfig">配置文件说明</h2>
+            <div data-lang-block="zh-CN">
+              <p>未指定 <code>-c/--config</code> 时按顺序查找 <code>cronicle.yaml</code> → <code>cronicle.yml</code> → <code>config.json</code>。<code>data_dir</code>、<code>db_path</code>、<code>log_dir</code>、<code>queue_dir</code> 均支持相对路径（生产模式相对于可执行文件目录解析，<code>dev</code> 模式相对于工作目录解析），便于整目录迁移。</p>
+            </div>
+            <div data-lang-block="en" hidden>
+              <p>When <code>-c/--config</code> is omitted, Cronicle Go searches <code>cronicle.yaml</code> → <code>cronicle.yml</code> → <code>config.json</code>. <code>data_dir</code>, <code>db_path</code>, <code>log_dir</code>, and <code>queue_dir</code> support relative paths (resolved relative to the executable directory in production, or working directory in <code>dev</code> mode) for portable deployment.</p>
+            </div>
+            <div>
+              <a class="button button-small button-outline" href="./cronicle.example.yaml" download data-i18n="docsPage.downloadCfg">下载 cronicle.example.yaml</a>
+            </div>
+            <div class="code-card">
+              <div class="code-head">
+                <span class="code-title">cronicle.example.yaml (core fields)</span>
+                <button class="code-copy-btn" type="button">Copy</button>
+              </div>
+              <pre><code>listen_addr: 127.0.0.1
+http_port: 3012
+base_app_url: ""
+data_dir: data
+log_dir: logs
+queue_dir: queue
+secret_key: CHANGE_ME        # Replace with: openssl rand -hex 32
+scheduler_startup_grace: 3
+maintenance_time: "04:00"
+job_data_expire_days: 180
+job_memory_max: 1073741824   # 1 GB
+session_expire_days: 30
+max_failed_logins_per_hour: 10
+universal_web_hook: ""
+smtp:
+  enabled: false
+  hostname: localhost
+  port: 25
+  tls_mode: starttls         # none | starttls | tls</code></pre>
+            </div>
+          </section>
+
+          <!-- API & WS -->
+          <section id="api" class="doc-block">
+            <h2 data-i18n="docsPage.navApi">REST API 与 WebSocket</h2>
+            <p data-lang-block="zh-CN">支持 Session Cookie（<code>cronicle_session</code>）、<code>Authorization: Bearer</code>、<code>X-Session-ID</code> 以及 <code>X-API-Key</code>（或 query 参数 <code>api_key</code>）。管理员接口强制要求管理员登录会话，API 密钥无法拥有管理员权限，且实时取所属用户的权限交集。</p>
+            <p data-lang-block="en" hidden>Supports Session Cookie (<code>cronicle_session</code>), <code>Authorization: Bearer</code>, <code>X-Session-ID</code>, and <code>X-API-Key</code> (or <code>api_key</code> query param). Admin endpoints require an active admin login session; API keys can never hold admin privileges and are intersected with their owner's live privileges.</p>
+            <div class="code-card">
+              <div class="code-head">
+                <span class="code-title">/api/v1/* &amp; /ws</span>
+                <button class="code-copy-btn" type="button">Copy</button>
+              </div>
+              <pre><code>GET  /api/v1/health                  GET  /api/v1/app/config
+POST /api/v1/auth/login              POST /api/v1/auth/logout
+GET  /api/v1/auth/me                 PUT  /api/v1/account
+GET/POST/PUT/DELETE /api/v1/api-keys
+GET/POST/PUT/DELETE /api/v1/events   POST /api/v1/events/{id}/run
+POST /api/v1/events/{id}/flush-queue POST /api/v1/crontab/parse
+GET  /api/v1/jobs/active             GET  /api/v1/jobs/history
+GET/PUT/DELETE /api/v1/jobs/{id}     POST /api/v1/jobs/{id}/abort
+GET  /api/v1/jobs/{id}/log           GET  /ws (Native WebSocket)</code></pre>
+            </div>
+          </section>
+
+          <!-- ADRs -->
+          <section id="adr" class="doc-block">
+            <h2 data-i18n="docsPage.navAdr">架构决策记录 (ADR)</h2>
+            <div class="adr-grid" data-lang-block="zh-CN">
+              <article class="adr-card">
+                <span class="adr-id">ADR-0001</span>
+                <h3>纯单机架构</h3>
+                <p>移除多节点集群、UDP 自动发现、主备故障转移与 Server Groups，消除分布式状态同步复杂度，所有作业在本机单进程引擎内调度。</p>
+              </article>
+              <article class="adr-card">
+                <span class="adr-id">ADR-0002</span>
+                <h3>纯 Go 嵌入式 SQLite</h3>
+                <p>采用 <code>ncruces/go-sqlite3</code>（WASM 驱动，WAL 模式）零 CGO 存储结构化数据，作业大体积控制台输出保留为独立 <code>.log</code> 文件。</p>
+              </article>
+              <article class="adr-card">
+                <span class="adr-id">ADR-0003</span>
+                <h3>RESTful API 与原生 WebSocket</h3>
+                <p>使用语义化的 <code>/api/v1/*</code> REST JSON API 与原生 <code>/ws</code> 替代原版 <code>/api/app/*</code> RPC 与 Socket.IO。</p>
+              </article>
+              <article class="adr-card">
+                <span class="adr-id">ADR-0004</span>
+                <h3>原生插件与自举分离作业</h3>
+                <p>三大内置插件由 Go 原生实现；Detached 模式通过自举子命令 <code>__runner</code> 启动独立进程组保活，并由 <code>gopsutil</code> 监控进程树。</p>
+              </article>
+            </div>
+
+            <div class="adr-grid" data-lang-block="en" hidden>
+              <article class="adr-card">
+                <span class="adr-id">ADR-0001</span>
+                <h3>Standalone Single-Node Architecture</h3>
+                <p>Removes multi-node clustering, UDP auto-discovery, primary/backup failover, and Server Groups so scheduling and concurrency stay simple and instant.</p>
+              </article>
+              <article class="adr-card">
+                <span class="adr-id">ADR-0002</span>
+                <h3>Pure-Go Embedded SQLite</h3>
+                <p>Uses <code>ncruces/go-sqlite3</code> (WASM driver, WAL mode) with <code>CGO_ENABLED=0</code> for structured state while keeping streaming logs in <code>logs/jobs/*.log</code>.</p>
+              </article>
+              <article class="adr-card">
+                <span class="adr-id">ADR-0003</span>
+                <h3>RESTful API &amp; Native WebSocket</h3>
+                <p>Replaces legacy <code>/api/app/*</code> RPC and Socket.IO with typed RESTful <code>/api/v1/*</code> JSON endpoints and standard WebSocket <code>/ws</code>.</p>
+              </article>
+              <article class="adr-card">
+                <span class="adr-id">ADR-0004</span>
+                <h3>Native Go Plugins &amp; Self-Detached Runner</h3>
+                <p>Implements Shell, HTTP, and Test plugins natively in Go, runs detached jobs via <code>cronicle __runner</code>, and monitors process trees with <code>gopsutil</code>.</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- Glossary -->
+          <section id="glossary" class="doc-block">
+            <h2 data-i18n="docsPage.navGlossary">领域词汇表</h2>
+            <div class="adr-grid" data-lang-block="zh-CN">
+              <article class="adr-card"><h3>Event（事件）</h3><p>带有 Timing 时间规则、分类归属、插件引用与执行限制的可调度任务模板。</p></article>
+              <article class="adr-card"><h3>Job（作业）</h3><p>Event 的单次运行实例，拥有独立的执行状态、运行时指标、控制台输出与结果。</p></article>
+              <article class="adr-card"><h3>Catch Up &amp; Time Machine</h3><p>停机或禁用期间错过的到期调度按序补跑（Catch Up），或重置事件基准时钟重放调度（Time Machine）。</p></article>
+              <article class="adr-card"><h3>Detached Job &amp; Chain Reaction</h3><p>独立于主调度进程保活运行的分离作业，以及前置作业成功/失败后自动触发下游的链式编排。</p></article>
+            </div>
+            <div class="adr-grid" data-lang-block="en" hidden>
+              <article class="adr-card"><h3>Event</h3><p>A schedulable task template carrying Timing rules, category membership, plugin reference, and execution limits.</p></article>
+              <article class="adr-card"><h3>Job</h3><p>A single execution instance of an Event with its own runtime metrics, console output, and outcome.</p></article>
+              <article class="adr-card"><h3>Catch Up &amp; Time Machine</h3><p>Catch Up backfills missed minutes after downtime; Time Machine resets an event's scheduler cursor to any timestamp.</p></article>
+              <article class="adr-card"><h3>Detached Job &amp; Chain Reaction</h3><p>Detached jobs survive server restarts via <code>__runner</code>; Chain Reaction triggers downstream events on success or error.</p></article>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="./index.html">
+            <img src="./favicon.svg" alt="" width="24" height="24">
+            <span>Cronicle Go</span>
+          </a>
+          <p data-i18n="footer.desc">基于 Go + Vue 3 完全重构的单机零依赖任务调度与执行平台。</p>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="footer.colDocs">文档与配置</h4>
+          <ul id="footer-links-docs"></ul>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="footer.colArch">架构决策 (ADR)</h4>
+          <ul id="footer-links-arch"></ul>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="footer.colProject">页面导航</h4>
+          <ul id="footer-links-project"></ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span data-i18n="footer.copyright">Cronicle Go · MIT License · v1.0.0-go</span>
+        <span class="mono" data-i18n="footer.builtWith">Go 1.26 · Pure-Go SQLite · Vue 3 · Vite 8</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
