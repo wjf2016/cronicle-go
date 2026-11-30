@@ -186,29 +186,17 @@
             </div>
           </div>
 
-          <!-- Interactive Simulated Workbench -->
+          <!-- Interactive Authentic Cronicle Go Web Console Preview -->
           <div
             id="hero-workbench"
             class="workbench"
             data-wb-theme="light"
-            aria-label="Interactive Cronicle Go Console Preview">
+            aria-label="Interactive Cronicle Go Web Console Preview">
             <div class="wb-titlebar">
               <div class="window-dots" aria-hidden="true">
                 <i></i><i></i><i></i>
               </div>
-              <span class="wb-brand">
-                <img src="./favicon.svg" alt="" width="16" height="16" />
-                <span data-i18n="workbench.brand">CRONICLE GO</span>
-              </span>
-              <span class="wb-addr" data-i18n="workbench.addr"
-                >127.0.0.1:3012</span
-              >
-              <span class="wb-connected">
-                <span class="status-dot" aria-hidden="true"></span>
-                <span data-i18n="workbench.wsConnected"
-                  >WebSocket 实时连接</span
-                >
-              </span>
+              <div class="wb-urlbar mono" id="wb-urlbar">http://127.0.0.1:3012/#/</div>
               <button
                 id="wb-theme-btn"
                 class="wb-theme-btn"
@@ -245,90 +233,39 @@
               </button>
             </div>
 
-            <div class="wb-main">
-              <div class="wb-rail" role="tablist" aria-label="Console views">
-                <button
-                  class="wb-rail-btn"
-                  type="button"
-                  data-wb-view="schedule"
-                  aria-selected="true"
-                  title="Schedule">
-                  <svg
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="18" rx="2" />
-                    <path d="M16 2v4M8 2v4M3 10h18" />
-                  </svg>
-                </button>
-                <button
-                  class="wb-rail-btn"
-                  type="button"
-                  data-wb-view="job"
-                  aria-selected="false"
-                  title="Live Job & Logs">
-                  <svg
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true">
-                    <polyline points="4 17 10 11 4 5" />
-                    <line x1="12" y1="19" x2="20" y2="19" />
-                  </svg>
-                </button>
-                <button
-                  class="wb-rail-btn"
-                  type="button"
-                  data-wb-view="keys"
-                  aria-selected="false"
-                  title="API Keys & RBAC">
-                  <svg
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true">
-                    <circle cx="7.5" cy="15.5" r="5.5" />
-                    <path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" />
-                  </svg>
-                </button>
+            <!-- Real Cronicle Go Top Header -->
+            <div class="cr-mock-shell">
+              <div class="cr-mock-header">
+                <div class="cr-mock-header-left">
+                  <span class="cr-mock-brand">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="10" x2="14" y1="2" y2="2" />
+                      <line x1="12" x2="15" y1="14" y2="11" />
+                      <circle cx="12" cy="14" r="8" />
+                    </svg>
+                    <span>Cronicle Go</span>
+                  </span>
+                  <div class="cr-mock-nav" role="tablist" aria-label="Console pages">
+                    <button class="cr-mock-nav-btn" type="button" data-wb-view="overview" aria-selected="true" data-i18n="workbench.navOverview">概览</button>
+                    <button class="cr-mock-nav-btn" type="button" data-wb-view="schedule" aria-selected="false" data-i18n="workbench.navSchedule">调度计划</button>
+                    <button class="cr-mock-nav-btn" type="button" data-wb-view="history" aria-selected="false" data-i18n="workbench.navHistory">历史记录</button>
+                    <button class="cr-mock-nav-btn" type="button" data-wb-view="account" aria-selected="false" data-i18n="workbench.navAccount">个人账户</button>
+                  </div>
+                </div>
+                <div class="cr-mock-header-right">
+                  <span class="cr-tag cr-tag-green mono">prod-node-01</span>
+                  <button id="wb-scheduler-btn" class="cr-btn-status" type="button" data-i18n="workbench.schedulerOn">调度器运行中</button>
+                  <span class="cr-mock-meta" data-i18n="workbench.langLabel">中文</span>
+                  <button id="wb-header-theme-btn" class="cr-mock-meta-btn" type="button" data-i18n="workbench.themeLabel">主题</button>
+                  <span class="cr-user-pill">Admin</span>
+                </div>
               </div>
 
-              <div class="wb-workspace">
-                <div class="wb-list-pane">
-                  <div class="wb-pane-bar">
-                    <span id="wb-list-title">事件列表 (4)</span>
-                    <span id="wb-list-badge" class="wb-pill ok"
-                      >调度器运行中</span
-                    >
-                  </div>
-                  <div id="wb-row-list" class="wb-row-list"></div>
-                </div>
+              <div id="wb-console-body" class="cr-mock-main"></div>
 
-                <div class="wb-detail-pane">
-                  <div class="wb-pane-bar">
-                    <span id="wb-detail-title">事件详情与操作</span>
-                    <button id="wb-run-btn" class="wb-run-btn" type="button">
-                      立即执行
-                    </button>
-                  </div>
-                  <div id="wb-detail-body" class="wb-detail-body"></div>
-                </div>
+              <div class="cr-mock-footer">
+                <span>Cronicle Go · Standalone Scheduler</span>
+                <span class="mono">1.0.0-go</span>
               </div>
             </div>
           </div>

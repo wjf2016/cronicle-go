@@ -4,11 +4,13 @@ const STORAGE_KEY_LANG = 'cronicle_website_lang';
 
 const state = {
   lang: detectInitialLang(),
-  wbView: 'schedule',
+  wbView: 'overview',
   wbEventId: WORKBENCH_EVENTS[0].id,
   wbTheme: 'light',
+  wbSchedulerEnabled: true,
   wbSimProgress: 100,
   wbSimRunning: false,
+  wbSimEventId: null,
   revealedKeys: new Set(),
   rotatorPaused: false,
   rotatorIndex: 0,
@@ -58,12 +60,10 @@ function renderI18n() {
     repoPill.rel = 'noopener noreferrer';
   }
 
-  // Toggle bilingual blocks on docs page
   document.querySelectorAll('[data-lang-block]').forEach((el) => {
     el.hidden = el.dataset.langBlock !== state.lang;
   });
 
-  // Simple text bindings
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const path = el.dataset.i18n.split('.');
     let cur = d;
@@ -76,7 +76,6 @@ function renderI18n() {
     }
   });
 
-  // Aria-label bindings
   const langBtn = document.getElementById('lang-switch-btn');
   if (langBtn) {
     langBtn.setAttribute('aria-label', d.nav.langAria);
@@ -164,16 +163,12 @@ function renderI18n() {
     if (copyBtn) copyBtn.textContent = d.plugins.copy;
   });
 
-  // Footer link columns
   renderFooterLinks('footer-links-docs', d.footer.linksDocs);
   renderFooterLinks('footer-links-arch', d.footer.linksArch);
   renderFooterLinks('footer-links-project', d.footer.linksProject);
 
-  // Hero rotator current word & pause button label
   syncRotatorWord();
   syncPauseButton();
-
-  // Re-render workbench
   renderWorkbench();
 }
 
@@ -233,174 +228,294 @@ function stopRotator() {
   }
 }
 
-// --- Interactive Workbench ---
+// --- Authentic Cronicle Go Web Console Preview ---
 
 function renderWorkbench() {
+  const body = document.getElementById('wb-console-body');
+  if (!body) return;
   const d = getDict();
   const isZh = state.lang === 'zh-CN';
-  const listTitle = document.getElementById('wb-list-title');
-  const listBadge = document.getElementById('wb-list-badge');
-  const detailTitle = document.getElementById('wb-detail-title');
-  const listWrap = document.getElementById('wb-row-list');
-  const detailWrap = document.getElementById('wb-detail-body');
-  const runBtn = document.getElementById('wb-run-btn');
-  if (!listWrap || !detailWrap) return;
 
-  // Rail selection state
-  document.querySelectorAll('.wb-rail-btn').forEach((btn) => {
-    const active = btn.dataset.wbView === state.wbView;
-    btn.setAttribute('aria-selected', String(active));
-    btn.title = btn.dataset.wbView === 'schedule'
-      ? d.workbench.railSchedule
-      : btn.dataset.wbView === 'job'
-        ? d.workbench.railJob
-        : d.workbench.railKeys;
-    btn.setAttribute('aria-label', btn.title);
+  // Update URL bar & top nav selection
+  const urlbar = document.getElementById('wb-urlbar');
+  const routeMap = {
+    overview: 'http://127.0.0.1:3012/#/',
+    schedule: 'http://127.0.0.1:3012/#/schedule',
+    history: 'http://127.0.0.1:3012/#/history',
+    account: 'http://127.0.0.1:3012/#/account',
+  };
+  if (urlbar) urlbar.textContent = routeMap[state.wbView] || routeMap.overview;
+
+  document.querySelectorAll('.cr-mock-nav-btn').forEach((btn) => {
+    btn.setAttribute('aria-selected', String(btn.dataset.wbView === state.wbView));
   });
 
-  if (state.wbView === 'keys') {
-    listTitle.textContent = d.workbench.paneTitleKeys;
-    listBadge.textContent = 'RBAC';
-    listBadge.className = 'wb-pill';
-    detailTitle.textContent = isZh ? '密钥权限与安全边界' : 'Key Scope & Security Boundary';
-    runBtn.hidden = true;
-
-    listWrap.innerHTML = '';
-    WORKBENCH_KEYS.forEach((k) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'wb-row';
-      btn.setAttribute('aria-selected', String(state.revealedKeys.has(k.id)));
-      const secretVal = state.revealedKeys.has(k.id) ? k.raw : k.masked;
-      btn.innerHTML = `
-        <div>
-          <div class="wb-row-title">${k.title}</div>
-          <div class="wb-row-sub">${secretVal}</div>
-        </div>
-        <span class="wb-pill">${k.owner}</span>
-        <span class="wb-pill ok">${state.revealedKeys.has(k.id) ? (isZh ? '已显式' : 'Shown') : (isZh ? '脱敏' : 'Masked')}</span>
-      `;
-      btn.addEventListener('click', () => {
-        if (state.revealedKeys.has(k.id)) state.revealedKeys.delete(k.id);
-        else state.revealedKeys.add(k.id);
-        renderWorkbench();
-      });
-      listWrap.appendChild(btn);
-    });
-
-    detailWrap.innerHTML = `
-      <div class="wb-kv-grid">
-        <div class="wb-kv">
-          <div class="wb-kv-k">${isZh ? '单管理员强约束' : 'Single-Admin Isolation'}</div>
-          <div class="wb-kv-v">${isZh ? '系统仅允许唯一 admin' : 'Strictly 1 Admin'}</div>
-        </div>
-        <div class="wb-kv">
-          <div class="wb-kv-k">${isZh ? 'API Key 权限计算' : 'Effective Key Scope'}</div>
-          <div class="wb-kv-v">${isZh ? 'Key 权限 ∩ 用户实时权限' : 'Key ∩ Owner Live Privs'}</div>
-        </div>
-      </div>
-      <div class="wb-log-box">${WORKBENCH_KEYS.map((k) => `• ${k.title} (${k.privs.join(', ')})\n  ${isZh ? k.noteZh : k.noteEn}`).join('\n\n')}</div>
-    `;
-    return;
+  const schedBtn = document.getElementById('wb-scheduler-btn');
+  if (schedBtn) {
+    schedBtn.textContent = state.wbSchedulerEnabled ? d.workbench.schedulerOn : d.workbench.schedulerOff;
+    schedBtn.classList.toggle('paused', !state.wbSchedulerEnabled);
   }
 
-  // Schedule or Live Job view
-  const selectedEv = WORKBENCH_EVENTS.find((e) => e.id === state.wbEventId) || WORKBENCH_EVENTS[0];
-  listTitle.textContent = d.workbench.paneTitleSchedule;
-  listBadge.textContent = d.workbench.paneBadgeSchedule;
-  listBadge.className = 'wb-pill ok';
-  runBtn.hidden = false;
-  runBtn.textContent = state.wbSimRunning ? d.workbench.runningNow : d.workbench.runNow;
-  runBtn.disabled = state.wbSimRunning;
+  if (state.wbView === 'overview') {
+    const simEv = WORKBENCH_EVENTS.find((e) => e.id === state.wbSimEventId);
+    const activeCount = state.wbSimRunning ? 1 : 0;
+    const stats = isZh
+      ? [
+          ['启用事件数', '3 / 4'],
+          ['今日完成作业', '28'],
+          ['今日失败作业', '0'],
+          ['今日成功率', '100.0%'],
+          ['进程 CPU', state.wbSimRunning ? '4.8%' : '1.4%'],
+          ['进程内存', '21.2 MB'],
+          ['运行时长', '14d 6h 12m'],
+          ['分类总数 / 插件总数', '2 / 5'],
+        ]
+      : [
+          ['Total Events', '3 / 4'],
+          ['Completed Today', '28'],
+          ['Failed Today', '0'],
+          ['Success Rate', '100.0%'],
+          ['CPU Usage', state.wbSimRunning ? '4.8%' : '1.4%'],
+          ['Memory Usage', '21.2 MB'],
+          ['Uptime', '14d 6h 12m'],
+          ['Categories / Plugins', '2 / 5'],
+        ];
 
-  listWrap.innerHTML = '';
-  WORKBENCH_EVENTS.forEach((ev) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'wb-row';
-    btn.setAttribute('aria-selected', String(ev.id === selectedEv.id));
-    btn.innerHTML = `
-      <div>
-        <div class="wb-row-title">${isZh ? ev.titleZh : ev.titleEn}</div>
-        <div class="wb-row-sub">${isZh ? ev.timingZh : ev.timingEn}</div>
+    const statsHTML = stats
+      .map(
+        ([k, v]) => `
+        <div class="cr-mock-stat-box">
+          <div class="cr-mock-stat-label">${k}</div>
+          <div class="cr-mock-stat-value">${v}</div>
+        </div>`
+      )
+      .join('');
+
+    const activeBody = state.wbSimRunning && simEv
+      ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div>
+            <strong>${isZh ? simEv.titleZh : simEv.titleEn}</strong>
+            <span class="cr-tag cr-tag-info" style="margin-inline-start:8px">${simEv.plugin}</span>
+          </div>
+          <span class="mono cr-mock-muted">PID 18420 · ${state.wbSimProgress}%</span>
+        </div>
+        <div class="wb-progress-wrap">
+          <div class="wb-progress-track"><div class="wb-progress-fill" style="inline-size:${state.wbSimProgress}%"></div></div>
+          <button type="button" class="cr-btn-soft" id="wb-view-live-log">${isZh ? '查看日志' : 'View Log'}</button>
+        </div>`
+      : `<div class="cr-mock-muted">${isZh ? '当前没有正在运行的作业' : 'No active jobs currently running.'}</div>`;
+
+    const upcomingRows = WORKBENCH_EVENTS.map((ev, idx) => {
+      const nextTime = idx === 0 ? '2026/11/30 21:50:00' : idx === 1 ? '2026/11/30 17:25:00' : '--';
+      const countdown = idx === 0 ? '4h 27m 40s' : idx === 1 ? '2m 40s' : '--';
+      return `
+        <tr>
+          <td><span class="cr-link-text">${isZh ? ev.titleZh : ev.titleEn}</span></td>
+          <td>${ev.category === 'general' ? (isZh ? '通用' : 'General') : 'Ops'}</td>
+          <td>${ev.plugin}</td>
+          <td>${isZh ? ev.timingZh : ev.timingEn}</td>
+          <td class="mono">${nextTime}</td>
+          <td class="mono">${countdown}</td>
+          <td><button type="button" class="cr-btn-soft" data-run-ev="${ev.id}" ${state.wbSimRunning ? 'disabled' : ''}>${state.wbSimRunning && state.wbSimEventId === ev.id ? d.workbench.runningNow : d.workbench.runNow}</button></td>
+        </tr>`;
+    }).join('');
+
+    body.innerHTML = `
+      <div class="cr-mock-stats-grid">${statsHTML}</div>
+      <div class="cr-mock-card">
+        <div class="cr-mock-card-head">
+          <div class="cr-mock-card-title">${isZh ? '活动作业' : 'Active Jobs'} (${activeCount})</div>
+        </div>
+        ${activeBody}
       </div>
-      <span class="wb-pill">${ev.plugin}</span>
-      <span class="wb-pill ${ev.statusClass}">${ev.status}</span>
-    `;
-    btn.addEventListener('click', () => {
-      state.wbEventId = ev.id;
+      <div class="cr-mock-card">
+        <div class="cr-mock-card-head">
+          <div class="cr-mock-card-title">${isZh ? '即将执行事件' : 'Upcoming Events'}</div>
+          <div class="cr-mock-filters">
+            <span class="cr-mock-pill-input">${isZh ? '搜索事件名称...' : 'Search events...'}</span>
+            <span class="cr-mock-pill-input">${isZh ? '全部分类' : 'All Categories'}</span>
+            <span class="cr-mock-pill-input">${isZh ? '全部插件' : 'All Plugins'}</span>
+          </div>
+        </div>
+        <div class="cr-mock-table-wrap">
+          <table class="cr-mock-table">
+            <thead>
+              <tr>
+                <th>${isZh ? '事件名称' : 'Event Title'}</th>
+                <th>${isZh ? '分类' : 'Category'}</th>
+                <th>${isZh ? '插件' : 'Plugin'}</th>
+                <th>${isZh ? '时间规则' : 'Timing'}</th>
+                <th>${isZh ? '下次执行时间' : 'Next Run'}</th>
+                <th>${isZh ? '倒计时' : 'Countdown'}</th>
+                <th>${isZh ? '操作' : 'Actions'}</th>
+              </tr>
+            </thead>
+            <tbody>${upcomingRows}</tbody>
+          </table>
+        </div>
+      </div>`;
+  } else if (state.wbView === 'schedule') {
+    const schedRows = WORKBENCH_EVENTS.map((ev, idx) => `
+      <tr>
+        <td><span class="cr-link-text">${isZh ? ev.titleZh : ev.titleEn}</span></td>
+        <td>${ev.category === 'general' ? (isZh ? '通用' : 'General') : 'Ops'}</td>
+        <td>${ev.plugin}</td>
+        <td>${isZh ? ev.timingZh : ev.timingEn}</td>
+        <td><span class="cr-tag ${idx === 3 ? 'cr-tag-warn' : 'cr-tag-green'}">${idx === 3 ? (isZh ? '按需' : 'On Demand') : (isZh ? '已启用' : 'Enabled')}</span></td>
+        <td><span class="cr-tag cr-tag-green">${isZh ? '成功' : 'Success'}</span></td>
+        <td>
+          <button type="button" class="cr-btn-soft" data-run-ev="${ev.id}">${d.workbench.runNow}</button>
+          <button type="button" class="cr-btn-soft" data-inspect-ev="${ev.id}" style="margin-inline-start:4px">${isZh ? '日志' : 'Log'}</button>
+        </td>
+      </tr>`).join('');
+
+    body.innerHTML = `
+      <div class="cr-mock-card">
+        <div class="cr-mock-card-head">
+          <div class="cr-mock-card-title">${isZh ? '调度计划' : 'Schedule'} (${WORKBENCH_EVENTS.length})</div>
+          <div class="cr-mock-filters">
+            <span class="cr-mock-pill-input">${isZh ? '导入 Crontab' : 'Import Crontab'}</span>
+            <span class="cr-btn-solid">+ ${isZh ? '新建事件' : 'Add Event'}</span>
+          </div>
+        </div>
+        <div class="cr-mock-table-wrap">
+          <table class="cr-mock-table">
+            <thead>
+              <tr>
+                <th>${isZh ? '事件标题' : 'Event Title'}</th>
+                <th>${isZh ? '分类' : 'Category'}</th>
+                <th>${isZh ? '插件' : 'Plugin'}</th>
+                <th>${isZh ? '时间规则' : 'Timing'}</th>
+                <th>${isZh ? '状态' : 'Status'}</th>
+                <th>${isZh ? '上次结果' : 'Last Result'}</th>
+                <th>${isZh ? '操作' : 'Actions'}</th>
+              </tr>
+            </thead>
+            <tbody>${schedRows}</tbody>
+          </table>
+        </div>
+      </div>`;
+  } else if (state.wbView === 'history') {
+    const selectedEv = WORKBENCH_EVENTS.find((e) => e.id === state.wbEventId) || WORKBENCH_EVENTS[0];
+    const histRows = WORKBENCH_EVENTS.map((ev) => `
+      <tr style="cursor:pointer" data-inspect-ev="${ev.id}">
+        <td class="mono"><span class="cr-link-text">jm_${ev.id.slice(2, 8)}</span></td>
+        <td>${isZh ? ev.titleZh : ev.titleEn}</td>
+        <td>${ev.plugin}</td>
+        <td><span class="cr-tag cr-tag-green">${isZh ? '成功 (0)' : 'Success (0)'}</span></td>
+        <td class="mono">${ev.lastElapsed}</td>
+      </tr>`).join('');
+
+    body.innerHTML = `
+      <div class="cr-mock-card">
+        <div class="cr-mock-card-head">
+          <div class="cr-mock-card-title">${isZh ? '历史记录' : 'Completed Jobs'}</div>
+          <span class="cr-mock-muted">${isZh ? '点击任意行查看归档控制台日志' : 'Click any row to inspect console log'}</span>
+        </div>
+        <div class="cr-mock-table-wrap">
+          <table class="cr-mock-table">
+            <thead>
+              <tr>
+                <th>${isZh ? '作业 ID' : 'Job ID'}</th>
+                <th>${isZh ? '事件名称' : 'Event'}</th>
+                <th>${isZh ? '插件' : 'Plugin'}</th>
+                <th>${isZh ? '结果' : 'Result'}</th>
+                <th>${isZh ? '耗时' : 'Elapsed'}</th>
+              </tr>
+            </thead>
+            <tbody>${histRows}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="cr-mock-card">
+        <div class="cr-mock-card-head">
+          <div class="cr-mock-card-title">${isZh ? '作业控制台日志' : 'Job Console Log'} · ${isZh ? selectedEv.titleZh : selectedEv.titleEn}</div>
+          <span class="cr-tag cr-tag-info mono">StripANSI · UTF-8</span>
+        </div>
+        <div class="wb-log-box">${escapeHTML(selectedEv.logPreview)}</div>
+      </div>`;
+  } else {
+    const keyRows = WORKBENCH_KEYS.map((k) => {
+      const shown = state.revealedKeys.has(k.id);
+      return `
+        <tr>
+          <td><strong>${k.title}</strong></td>
+          <td class="mono">${shown ? k.raw : k.masked}</td>
+          <td>${k.owner}</td>
+          <td>${k.privs.map((p) => `<span class="cr-tag cr-tag-info mono" style="margin-inline-end:4px">${p}</span>`).join('')}</td>
+          <td><button type="button" class="cr-btn-soft" data-toggle-key="${k.id}">${shown ? (isZh ? '隐藏' : 'Mask') : (isZh ? '显示' : 'Reveal')}</button></td>
+        </tr>`;
+    }).join('');
+
+    body.innerHTML = `
+      <div class="cr-mock-card">
+        <div class="cr-mock-card-head">
+          <div class="cr-mock-card-title">${isZh ? '个人 API 密钥管理' : 'Personal API Keys'}</div>
+          <span class="cr-tag cr-tag-green">${isZh ? '单管理员强约束 · 禁止 Key 提权' : 'Single-Admin · Scoped Keys'}</span>
+        </div>
+        <div class="cr-mock-table-wrap">
+          <table class="cr-mock-table">
+            <thead>
+              <tr>
+                <th>${isZh ? '应用名称' : 'Title'}</th>
+                <th>Key</th>
+                <th>${isZh ? '所属用户' : 'Owner'}</th>
+                <th>${isZh ? '生效权限 (与用户取交集)' : 'Effective Privileges'}</th>
+                <th>${isZh ? '操作' : 'Action'}</th>
+              </tr>
+            </thead>
+            <tbody>${keyRows}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  // Bind dynamic actions inside console body
+  body.querySelectorAll('[data-run-ev]').forEach((btn) => {
+    btn.addEventListener('click', () => triggerSimulatedRun(btn.dataset.runEv));
+  });
+  body.querySelectorAll('[data-inspect-ev]').forEach((el) => {
+    el.addEventListener('click', () => {
+      state.wbEventId = el.dataset.inspectEv;
+      state.wbView = 'history';
       renderWorkbench();
     });
-    listWrap.appendChild(btn);
   });
-
-  if (state.wbView === 'job') {
-    detailTitle.textContent = d.workbench.paneTitleLogs;
-    const statusText = state.wbSimRunning
-      ? `${state.wbSimProgress}%`
-      : d.workbench.runSimDone;
-    detailWrap.innerHTML = `
-      <div class="wb-progress-wrap">
-        <div class="wb-progress-track" role="progressbar" aria-valuenow="${state.wbSimProgress}" aria-valuemin="0" aria-valuemax="100">
-          <div class="wb-progress-fill" style="inline-size: ${state.wbSimProgress}%"></div>
-        </div>
-        <span class="mono" style="font-size:12px;font-weight:600">${statusText}</span>
-      </div>
-      <div class="wb-kv-grid">
-        <div class="wb-kv">
-          <div class="wb-kv-k">${isZh ? '作业事件' : 'Event'}</div>
-          <div class="wb-kv-v">${isZh ? selectedEv.titleZh : selectedEv.titleEn}</div>
-        </div>
-        <div class="wb-kv">
-          <div class="wb-kv-k">${isZh ? '最近耗时 / 编码处理' : 'Elapsed / Log Processing'}</div>
-          <div class="wb-kv-v">${selectedEv.lastElapsed} · StripANSI</div>
-        </div>
-      </div>
-      <div class="wb-log-box">${escapeHTML(selectedEv.logPreview)}</div>
-    `;
-  } else {
-    detailTitle.textContent = d.workbench.paneTitleInspector;
-    detailWrap.innerHTML = `
-      <div class="wb-kv-grid">
-        <div class="wb-kv">
-          <div class="wb-kv-k">${isZh ? '事件 ID / 分类' : 'Event ID / Category'}</div>
-          <div class="wb-kv-v">${selectedEv.id} · ${selectedEv.category}</div>
-        </div>
-        <div class="wb-kv">
-          <div class="wb-kv-k">${isZh ? '调度规则' : 'Timing'}</div>
-          <div class="wb-kv-v">${isZh ? selectedEv.timingZh : selectedEv.timingEn}</div>
-        </div>
-        <div class="wb-kv">
-          <div class="wb-kv-k">${isZh ? '并发与队列策略' : 'Concurrency & Queue'}</div>
-          <div class="wb-kv-v">${isZh ? selectedEv.concurrencyZh : selectedEv.concurrencyEn}</div>
-        </div>
-        <div class="wb-kv">
-          <div class="wb-kv-k">${isZh ? '链式反应 / 报告' : 'Chain / Reports'}</div>
-          <div class="wb-kv-v">${isZh ? selectedEv.chainZh : selectedEv.chainEn}</div>
-        </div>
-      </div>
-      <div class="wb-log-box">${escapeHTML(selectedEv.logPreview)}</div>
-    `;
-  }
+  body.querySelector('#wb-view-live-log')?.addEventListener('click', () => {
+    state.wbEventId = state.wbSimEventId || WORKBENCH_EVENTS[0].id;
+    state.wbView = 'history';
+    renderWorkbench();
+  });
+  body.querySelectorAll('[data-toggle-key]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.toggleKey;
+      if (state.revealedKeys.has(id)) state.revealedKeys.delete(id);
+      else state.revealedKeys.add(id);
+      renderWorkbench();
+    });
+  });
 }
 
-function triggerSimulatedRun() {
+function triggerSimulatedRun(eventId) {
   if (state.wbSimRunning) return;
-  state.wbView = 'job';
+  state.wbView = 'overview';
   state.wbSimRunning = true;
-  state.wbSimProgress = 12;
+  state.wbSimEventId = eventId || WORKBENCH_EVENTS[0].id;
+  state.wbEventId = state.wbSimEventId;
+  state.wbSimProgress = 18;
   renderWorkbench();
 
   if (simTimer) window.clearInterval(simTimer);
   simTimer = window.setInterval(() => {
-    state.wbSimProgress = Math.min(100, state.wbSimProgress + 22);
+    state.wbSimProgress = Math.min(100, state.wbSimProgress + 28);
     if (state.wbSimProgress >= 100) {
       window.clearInterval(simTimer);
       simTimer = null;
       state.wbSimRunning = false;
     }
     renderWorkbench();
-  }, 220);
+  }, 260);
 }
 
 function escapeHTML(str) {
@@ -454,7 +569,6 @@ function initTabs() {
     });
   });
 
-  // Sync tab selection when find-in-page matches content inside a hidden="until-found" panel
   panels.forEach((panel, idx) => {
     panel.addEventListener('beforematch', () => {
       if (tabs[idx]) selectTab(tabs[idx]);
@@ -529,7 +643,6 @@ function initCopyButtons() {
     }
   });
 
-  // Also wire .code-copy-btn inside .code-card without needing unique IDs
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('.code-copy-btn');
     if (!btn || btn.dataset.copyTarget) return;
@@ -576,6 +689,13 @@ function toggleLanguage() {
   renderI18n();
 }
 
+function toggleConsoleTheme() {
+  const wb = document.getElementById('hero-workbench');
+  if (!wb) return;
+  state.wbTheme = state.wbTheme === 'light' ? 'dark' : 'light';
+  wb.setAttribute('data-wb-theme', state.wbTheme);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('lang-switch-btn')?.addEventListener('click', toggleLanguage);
   document.getElementById('mobile-lang-switch')?.addEventListener('click', () => {
@@ -595,21 +715,19 @@ document.addEventListener('DOMContentLoaded', () => {
     else startRotator();
   });
 
-  document.getElementById('wb-theme-btn')?.addEventListener('click', () => {
-    const wb = document.getElementById('hero-workbench');
-    if (!wb) return;
-    state.wbTheme = state.wbTheme === 'light' ? 'dark' : 'light';
-    wb.setAttribute('data-wb-theme', state.wbTheme);
+  document.getElementById('wb-theme-btn')?.addEventListener('click', toggleConsoleTheme);
+  document.getElementById('wb-header-theme-btn')?.addEventListener('click', toggleConsoleTheme);
+  document.getElementById('wb-scheduler-btn')?.addEventListener('click', () => {
+    state.wbSchedulerEnabled = !state.wbSchedulerEnabled;
+    renderWorkbench();
   });
 
-  document.querySelectorAll('.wb-rail-btn').forEach((btn) => {
+  document.querySelectorAll('.cr-mock-nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.wbView = btn.dataset.wbView;
       renderWorkbench();
     });
   });
-
-  document.getElementById('wb-run-btn')?.addEventListener('click', triggerSimulatedRun);
 
   initTabs();
   initMobileNav();
