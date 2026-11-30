@@ -7,13 +7,16 @@
 # 真实的 cronicle.yaml 已在 .gitignore 中忽略，不会入库。
 #
 # listen_addr 仅允许 "127.0.0.1"（仅本机访问）或 "0.0.0.0"（监听所有网卡）
-# Windows 默认启动自动打开浏览器，Linux 默认不自动打开（可按需改为 false）
-# data_dir / log_dir / queue_dir / db_path 支持相对路径，均相对于可执行文件所在目录解析
+# data_dir / log_dir / queue_dir / db_path 支持相对路径，均相对于可执行文件所在目录解析；
+# 推荐保持相对路径，便于整目录迁移到其他机器
+#
+# open_browser 默认不写入配置：Windows 启动时自动打开浏览器，Linux 始终不打开。
+# 如需固定行为，取消下一行注释并改为 true / false
+# open_browser: true
 
 listen_addr: 127.0.0.1
 http_port: 3012
 base_app_url: ""
-open_browser: true
 data_dir: data
 db_path: ""
 log_dir: logs

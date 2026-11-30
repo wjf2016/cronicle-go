@@ -49,7 +49,7 @@
               <template #default="{ row }">
                 <div class="cr-gap-8">
                   <router-link :to="'/admin/plugins/' + encodeURIComponent(row.id) + '/edit'">
-                    {{ row.title }}
+                    {{ formatPluginTitle(row.id, row.title, t) }}
                   </router-link>
                   <el-tag v-if="row.builtin" size="small">{{ t('admin.builtinTag') }}</el-tag>
                 </div>
@@ -67,7 +67,9 @@
             <el-table-column :label="t('common.actions')" width="230">
               <template #default="{ row }">
                 <div class="cr-gap-8">
-                  <el-button size="small" @click="goEditPlugin(row.id)">{{ t('common.edit') }}</el-button>
+                  <el-button size="small" @click="goEditPlugin(row.id)">
+                    {{ row.builtin ? t('common.view') : t('common.edit') }}
+                  </el-button>
                   <el-button v-if="!row.builtin" size="small" @click="goCopyPlugin(row.id)">
                     {{ t('common.copy') }}
                   </el-button>
@@ -92,6 +94,16 @@
             <el-table-column prop="username" :label="t('common.username')" width="140" />
             <el-table-column prop="full_name" :label="t('common.fullName')" width="160" />
             <el-table-column prop="email" :label="t('common.email')" min-width="200" />
+            <el-table-column :label="t('admin.role')" width="110">
+              <template #default="{ row }">
+                <el-tag
+                  :type="row.privileges && row.privileges.admin === 1 ? 'warning' : 'info'"
+                  size="small"
+                >
+                  {{ row.privileges && row.privileges.admin === 1 ? t('admin.roleAdmin') : t('admin.roleUser') }}
+                </el-tag>
+              </template>
+            </el-table-column>
             <el-table-column :label="t('common.status')" width="100">
               <template #default="{ row }">
                 <el-tag :type="row.active ? 'success' : 'danger'" size="small">
@@ -104,53 +116,12 @@
                 <div class="cr-gap-8">
                   <el-button size="small" @click="openUserDialog(row)">{{ t('common.edit') }}</el-button>
                   <el-button
-                    v-if="store.user && row.username !== store.user.username"
+                    v-if="store.user && row.username !== store.user.username && !(row.privileges && row.privileges.admin === 1)"
                     size="small"
                     type="danger"
                     plain
                     @click="deleteUser(row)"
                   >
-                    {{ t('common.delete') }}
-                  </el-button>
-                </div>
-              </template>
-            </el-table-column>
-          </el-table>
-        </div>
-      </el-tab-pane>
-
-      <!-- API 密钥 -->
-      <el-tab-pane :label="t('admin.apiKeys')" name="apiKeys">
-        <div class="cr-section-header">
-          <h3 class="cr-section-title">{{ t('admin.apiKeys') }}</h3>
-          <div class="cr-gap-8">
-            <a
-              :href="apiDocsHref"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="el-button"
-            >
-              {{ t('admin.apiDocs') }}
-            </a>
-            <el-button type="primary" @click="openKeyDialog()">{{ t('admin.addApiKey') }}</el-button>
-          </div>
-        </div>
-        <div class="cr-table-wrapper" tabindex="0">
-          <el-table :data="apiKeys" row-key="id" stripe>
-            <el-table-column prop="title" :label="t('common.title')" min-width="160" />
-            <el-table-column prop="key" :label="t('admin.apiKeyString')" min-width="220" />
-            <el-table-column :label="t('common.status')" width="100">
-              <template #default="{ row }">
-                <el-tag :type="row.active ? 'success' : 'info'" size="small">
-                  {{ row.active ? t('common.enabled') : t('common.disabled') }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('common.actions')" width="180">
-              <template #default="{ row }">
-                <div class="cr-gap-8">
-                  <el-button size="small" @click="openKeyDialog(row)">{{ t('common.edit') }}</el-button>
-                  <el-button size="small" type="danger" plain @click="deleteKey(row)">
                     {{ t('common.delete') }}
                   </el-button>
                 </div>
@@ -212,18 +183,30 @@
     <el-dialog v-model="userDialog" :title="userEditing ? t('common.edit') : t('admin.addUser')" width="620px">
       <el-form :model="userForm" label-width="140px">
         <el-form-item :label="t('common.username')" required>
-          <el-input v-model="userForm.username" :disabled="userEditing" />
+          <el-input v-model="userForm.username" />
         </el-form-item>
         <el-form-item :label="t('common.fullName')" required><el-input v-model="userForm.full_name" /></el-form-item>
         <el-form-item :label="t('common.email')" required><el-input v-model="userForm.email" /></el-form-item>
         <el-form-item :label="t('common.password')" :required="!userEditing">
           <el-input v-model="userForm.password" type="password" show-password />
         </el-form-item>
-        <el-form-item :label="t('common.enabled')"><el-switch v-model="userForm.active" /></el-form-item>
-        <el-form-item :label="t('admin.privileges')">
+        <el-form-item :label="t('common.enabled')">
+          <el-switch v-model="userForm.active" :disabled="userIsAdmin" />
+        </el-form-item>
+        <el-form-item :label="t('admin.role')">
+          <div>
+            <el-tag :type="userIsAdmin ? 'warning' : 'info'" size="small">
+              {{ userIsAdmin ? t('admin.roleAdmin') : t('admin.roleUser') }}
+            </el-tag>
+            <div class="cr-muted">
+              {{ userIsAdmin ? t('admin.roleAdminHint') : t('admin.roleUserHint') }}
+            </div>
+          </div>
+        </el-form-item>
+        <el-form-item v-if="!userIsAdmin" :label="t('admin.privileges')">
           <div class="cr-gap-8">
             <el-checkbox
-              v-for="priv in privilegeList"
+              v-for="priv in regularPrivilegeList"
               :key="priv.id"
               :model-value="userForm.privileges[priv.id] === 1"
               @update:model-value="(v: boolean) => (userForm.privileges[priv.id] = v ? 1 : 0)"
@@ -236,37 +219,6 @@
       <template #footer>
         <el-button @click="userDialog = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="saveUser">{{ t('common.save') }}</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- API Key 弹窗 -->
-    <el-dialog v-model="keyDialog" :title="keyEditing ? t('common.edit') : t('admin.addApiKey')" width="620px">
-      <el-form :model="keyForm" label-width="140px">
-        <el-form-item :label="t('common.title')" required><el-input v-model="keyForm.title" /></el-form-item>
-        <el-form-item :label="t('admin.apiKeyString')" required>
-          <div class="cr-gap-8 cr-full-width">
-            <el-input v-model="keyForm.key" />
-            <el-button @click="generateRandomKey">{{ t('admin.generateKey') }}</el-button>
-          </div>
-        </el-form-item>
-        <el-form-item :label="t('common.description')"><el-input v-model="keyForm.description" /></el-form-item>
-        <el-form-item :label="t('common.enabled')"><el-switch v-model="keyForm.active" /></el-form-item>
-        <el-form-item :label="t('admin.privileges')">
-          <div class="cr-gap-8">
-            <el-checkbox
-              v-for="priv in privilegeList"
-              :key="priv.id"
-              :model-value="keyForm.privileges[priv.id] === 1"
-              @update:model-value="(v: boolean) => (keyForm.privileges[priv.id] = v ? 1 : 0)"
-            >
-              {{ priv.title }}
-            </el-checkbox>
-          </div>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="keyDialog = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveKey">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -286,19 +238,18 @@ import {
   formatCategoryDescription,
   formatCategoryTitle,
   formatDateTime,
+  formatPluginTitle,
 } from '../utils/format';
-import type { Activity, APIKey, Category, Plugin, User } from '../types/api';
+import type { Activity, Category, Plugin, User } from '../types/api';
 
 const route = useRoute();
 const router = useRouter();
 const store = useAppStore();
 const { t, te } = useI18n();
-const apiDocsHref = computed(() => router.resolve('/admin/api-docs').href);
 
-const validTabs = ['categories', 'plugins', 'users', 'apiKeys', 'activity'];
+const validTabs = ['categories', 'plugins', 'users', 'activity'];
 const activeTab = ref('categories');
 const users = ref<User[]>([]);
-const apiKeys = ref<APIKey[]>([]);
 const activities = ref<Activity[]>([]);
 const actPage = ref(1);
 const actTotal = ref(0);
@@ -321,6 +272,10 @@ const privilegeList = computed(() => {
     };
   });
 });
+
+const regularPrivilegeList = computed(() =>
+  privilegeList.value.filter((priv) => priv.id !== 'admin')
+);
 
 // Categories
 const catDialog = ref(false);
@@ -419,6 +374,8 @@ async function deletePlug(plug: Plugin) {
 // Users
 const userDialog = ref(false);
 const userEditing = ref(false);
+const userOriginalUsername = ref('');
+const userIsAdmin = ref(false);
 const userForm = reactive<{
   username: string;
   full_name: string;
@@ -442,27 +399,48 @@ async function loadUsers() {
 
 function openUserDialog(u?: User) {
   userEditing.value = Boolean(u);
+  userOriginalUsername.value = u ? u.username : '';
+  userIsAdmin.value = Boolean(u && u.privileges && u.privileges.admin === 1);
   userForm.username = u ? u.username : '';
   userForm.full_name = u ? u.full_name : '';
   userForm.email = u ? u.email : '';
   userForm.password = '';
   userForm.active = u ? u.active : true;
-  userForm.privileges = u ? Object.assign({}, u.privileges) : { create_events: 1, edit_events: 1 };
+  const nextPrivs = u ? Object.assign({}, u.privileges) : { create_events: 1, edit_events: 1 };
+  nextPrivs.admin = userIsAdmin.value ? 1 : 0;
+  userForm.privileges = nextPrivs;
   userDialog.value = true;
 }
 
 async function saveUser() {
+  const trimmedUsername = userForm.username.trim();
+  if (!trimmedUsername) {
+    ElMessage.warning(t('login.usernamePlaceholder'));
+    return;
+  }
+  const privileges = Object.assign({}, userForm.privileges, { admin: userIsAdmin.value ? 1 : 0 });
   try {
     if (userEditing.value) {
-      await api.updateUser(userForm.username, {
+      const resp = await api.updateUser(userOriginalUsername.value, {
+        username: trimmedUsername,
         full_name: userForm.full_name,
         email: userForm.email,
-        active: userForm.active,
-        privileges: userForm.privileges,
+        active: userIsAdmin.value ? true : userForm.active,
+        privileges,
         password: userForm.password || undefined,
       });
+      if (store.user && store.user.username === userOriginalUsername.value) {
+        store.user = resp.user;
+      }
     } else {
-      await api.createUser(userForm);
+      await api.createUser({
+        username: trimmedUsername,
+        full_name: userForm.full_name,
+        email: userForm.email,
+        password: userForm.password,
+        active: userForm.active,
+        privileges,
+      });
     }
     await loadUsers();
     userDialog.value = false;
@@ -485,77 +463,6 @@ async function deleteUser(u: User) {
   }
 }
 
-// API Keys
-const keyDialog = ref(false);
-const keyEditing = ref(false);
-const keyId = ref('');
-const keyForm = reactive<{
-  title: string;
-  key: string;
-  description: string;
-  active: boolean;
-  privileges: Record<string, number>;
-}>({
-  title: '',
-  key: '',
-  description: '',
-  active: true,
-  privileges: {},
-});
-
-async function loadAPIKeys() {
-  const resp = await api.listAPIKeys();
-  apiKeys.value = resp.rows;
-}
-
-function generateRandomKey() {
-  const bytes = new Uint8Array(16);
-  window.crypto.getRandomValues(bytes);
-  keyForm.key = Array.from(bytes)
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-function openKeyDialog(k?: APIKey) {
-  keyEditing.value = Boolean(k);
-  keyId.value = k ? k.id : '';
-  keyForm.title = k ? k.title : '';
-  keyForm.key = k ? k.key : '';
-  if (!k) generateRandomKey();
-  keyForm.description = k ? k.description : '';
-  keyForm.active = k ? k.active : true;
-  keyForm.privileges = k ? Object.assign({}, k.privileges) : { run_events: 1 };
-  keyDialog.value = true;
-}
-
-async function saveKey() {
-  try {
-    if (keyEditing.value) {
-      await api.updateAPIKey(keyId.value, keyForm);
-    } else {
-      await api.createAPIKey(keyForm);
-    }
-    await loadAPIKeys();
-    keyDialog.value = false;
-    ElMessage.success(t('common.success'));
-  } catch (err) {
-    if (err instanceof Error) ElMessage.error(err.message);
-  }
-}
-
-async function deleteKey(k: APIKey) {
-  try {
-    await ElMessageBox.confirm(t('common.delete') + ': ' + k.title, t('common.confirm'), {
-      type: 'warning',
-    });
-    await api.deleteAPIKey(k.id);
-    await loadAPIKeys();
-    ElMessage.success(t('common.success'));
-  } catch (err) {
-    if (err !== 'cancel' && err instanceof Error) ElMessage.error(err.message);
-  }
-}
-
 // Activity
 async function loadActivities() {
   const offset = (actPage.value - 1) * 50;
@@ -566,7 +473,6 @@ async function loadActivities() {
 
 function onTabChange(tabName: string | number) {
   if (tabName === 'users' && users.value.length === 0) loadUsers();
-  if (tabName === 'apiKeys' && apiKeys.value.length === 0) loadAPIKeys();
   if (tabName === 'activity' && activities.value.length === 0) loadActivities();
 }
 

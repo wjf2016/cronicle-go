@@ -67,7 +67,6 @@ const router = createRouter({
       path: '/admin/api-docs',
       name: 'ApiDocs',
       component: () => import('../views/ApiDocsView.vue'),
-      meta: { admin: true },
     },
   ],
 });

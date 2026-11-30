@@ -10,7 +10,10 @@ import (
 	"cronicle-go/internal/model"
 )
 
-var ErrNotFound = errors.New("record not found")
+var (
+	ErrNotFound = errors.New("record not found")
+	ErrConflict = errors.New("record already exists")
+)
 
 // --- Users ---
 
@@ -93,25 +96,69 @@ func (s *Store) CreateUser(u *model.User) error {
 }
 
 func (s *Store) UpdateUser(u *model.User) error {
-	u.Username = strings.ToLower(strings.TrimSpace(u.Username))
+	return s.UpdateUserWithRename(u.Username, u)
+}
+
+// UpdateUserWithRename 更新用户信息，并在用户名变更时以事务级联更新所有关联表中的 username 引用
+func (s *Store) UpdateUserWithRename(oldUsername string, u *model.User) error {
+	oldNorm := strings.ToLower(strings.TrimSpace(oldUsername))
+	newNorm := strings.ToLower(strings.TrimSpace(u.Username))
+	u.Username = newNorm
 	u.Modified = time.Now().Unix()
 	if u.Privileges == nil {
 		u.Privileges = map[string]int{}
 	}
 	privsJSON, _ := json.Marshal(u.Privileges)
-	res, err := s.db.Exec(`
-		UPDATE users SET password_hash = ?, full_name = ?, email = ?, active = ?, privileges_json = ?, modified = ?
-		WHERE username = ?`,
-		u.Password, u.FullName, u.Email, boolToInt(u.Active), string(privsJSON), u.Modified, u.Username,
-	)
+
+	if oldNorm == "" || oldNorm == newNorm {
+		res, err := s.db.Exec(`
+			UPDATE users SET password_hash = ?, full_name = ?, email = ?, active = ?, privileges_json = ?, modified = ?
+			WHERE username = ?`,
+			u.Password, u.FullName, u.Email, boolToInt(u.Active), string(privsJSON), u.Modified, newNorm,
+		)
+		if err != nil {
+			return err
+		}
+		n, _ := res.RowsAffected()
+		if n == 0 {
+			return ErrNotFound
+		}
+		return nil
+	}
+
+	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
-	n, _ := res.RowsAffected()
-	if n == 0 {
+	defer func() { _ = tx.Rollback() }()
+
+	var exists int
+	if err := tx.QueryRow(`SELECT 1 FROM users WHERE username = ?`, oldNorm).Scan(&exists); errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
+	} else if err != nil {
+		return err
 	}
-	return nil
+	if err := tx.QueryRow(`SELECT 1 FROM users WHERE username = ?`, newNorm).Scan(&exists); err == nil {
+		return ErrConflict
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+
+	if _, err := tx.Exec(`
+		UPDATE users SET username = ?, password_hash = ?, full_name = ?, email = ?, active = ?, privileges_json = ?, modified = ?
+		WHERE username = ?`,
+		newNorm, u.Password, u.FullName, u.Email, boolToInt(u.Active), string(privsJSON), u.Modified, oldNorm,
+	); err != nil {
+		return err
+	}
+
+	for _, table := range []string{"sessions", "api_keys", "categories", "plugins", "events"} {
+		if _, err := tx.Exec("UPDATE "+table+" SET username = ? WHERE username = ?", newNorm, oldNorm); err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
 }
 
 func (s *Store) DeleteUser(username string) error {
@@ -126,6 +173,31 @@ func (s *Store) DeleteUser(username string) error {
 	}
 	_, _ = s.db.Exec(`DELETE FROM sessions WHERE username = ?`, norm)
 	return nil
+}
+
+// HasOtherAdmin 检查除 excludeUsername 之外是否已存在管理员账号
+func (s *Store) HasOtherAdmin(excludeUsername string) (bool, error) {
+	excludeNorm := strings.ToLower(strings.TrimSpace(excludeUsername))
+	rows, err := s.db.Query(`SELECT username, privileges_json FROM users`)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var uname, privsJSON string
+		if err := rows.Scan(&uname, &privsJSON); err != nil {
+			return false, err
+		}
+		if excludeNorm != "" && strings.ToLower(uname) == excludeNorm {
+			continue
+		}
+		var privs map[string]int
+		if err := json.Unmarshal([]byte(privsJSON), &privs); err == nil && privs["admin"] == 1 {
+			return true, nil
+		}
+	}
+	return false, rows.Err()
 }
 
 // --- Sessions ---
@@ -173,7 +245,22 @@ func (s *Store) ListAPIKeys() ([]model.APIKey, error) {
 		return nil, err
 	}
 	defer rows.Close()
+	return scanAPIKeys(rows)
+}
 
+func (s *Store) ListAPIKeysByUsername(username string) ([]model.APIKey, error) {
+	norm := strings.ToLower(strings.TrimSpace(username))
+	rows, err := s.db.Query(`
+		SELECT id, key_value, title, description, active, privileges_json, username, created, modified
+		FROM api_keys WHERE username = ? ORDER BY created DESC`, norm)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanAPIKeys(rows)
+}
+
+func scanAPIKeys(rows *sql.Rows) ([]model.APIKey, error) {
 	var list []model.APIKey
 	for rows.Next() {
 		var k model.APIKey

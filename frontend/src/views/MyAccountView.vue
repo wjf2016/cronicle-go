@@ -8,8 +8,8 @@
       <el-form :model="form" label-position="top" @submit.prevent="saveProfile">
         <el-row :gutter="24">
           <el-col :xs="24" :md="12">
-            <el-form-item :label="t('common.username')">
-              <el-input :model-value="store.user ? store.user.username : ''" disabled />
+            <el-form-item :label="t('common.username')" required>
+              <el-input v-model="form.username" autocomplete="username" />
             </el-form-item>
 
             <el-form-item :label="t('common.fullName')">
@@ -49,10 +49,17 @@
     </section>
 
     <section class="cr-card">
+      <ApiKeyManager :title="t('account.myApiKeys')" />
+    </section>
+
+    <section class="cr-card">
       <div class="cr-section-header">
         <h3 class="cr-section-title">{{ t('account.deleteTitle') }}</h3>
       </div>
-      <el-button type="danger" plain @click="deleteAccount">
+      <p v-if="store.isAdmin" class="cr-muted cr-mb-12">
+        {{ t('account.adminCannotDeleteHint') }}
+      </p>
+      <el-button type="danger" plain :disabled="store.isAdmin" @click="deleteAccount">
         {{ t('account.deleteBtn') }}
       </el-button>
     </section>
@@ -60,12 +67,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useAppStore } from '../stores/app';
 import { api } from '../api/client';
+import ApiKeyManager from '../components/ApiKeyManager.vue';
 
 const router = useRouter();
 const store = useAppStore();
@@ -73,20 +81,31 @@ const { t } = useI18n();
 
 const saving = ref(false);
 const form = reactive({
+  username: '',
   full_name: '',
   email: '',
   old_password: '',
   new_password: '',
 });
 
-onMounted(() => {
-  if (store.user) {
-    form.full_name = store.user.full_name || '';
-    form.email = store.user.email || '';
-  }
-});
+watch(
+  () => store.user,
+  (u) => {
+    if (u) {
+      form.username = u.username || '';
+      form.full_name = u.full_name || '';
+      form.email = u.email || '';
+    }
+  },
+  { immediate: true }
+);
 
 async function saveProfile() {
+  const username = form.username.trim();
+  if (!username) {
+    ElMessage.warning(t('login.usernamePlaceholder'));
+    return;
+  }
   if (!form.old_password) {
     ElMessage.warning(t('account.oldPassword'));
     return;
@@ -94,12 +113,14 @@ async function saveProfile() {
   saving.value = true;
   try {
     const resp = await api.updateAccount({
+      username,
       full_name: form.full_name,
       email: form.email,
       old_password: form.old_password,
       new_password: form.new_password || undefined,
     });
     store.user = resp.user;
+    form.username = resp.user.username || '';
     form.old_password = '';
     form.new_password = '';
     ElMessage.success(t('common.success'));

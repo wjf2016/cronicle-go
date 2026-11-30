@@ -57,7 +57,11 @@
               {{ formatCategoryTitle(row.category, row.category_title, t) }}
             </template>
           </el-table-column>
-          <el-table-column prop="plugin_title" :label="t('common.plugin')" width="130" />
+          <el-table-column :label="t('common.plugin')" width="130">
+            <template #default="{ row }">
+              {{ formatPluginTitle(row.plugin, row.plugin_title, t) }}
+            </template>
+          </el-table-column>
           <el-table-column :label="t('home.progress')" width="170">
             <template #default="{ row }">
               <el-progress :percentage="Math.round((row.progress || 0) * 100)" :stroke-width="14" />
@@ -139,7 +143,7 @@
             <el-option
               v-for="plug in store.plugins"
               :key="plug.id"
-              :label="plug.title"
+              :label="formatPluginTitle(plug.id, plug.title, t)"
               :value="plug.id"
             />
           </el-select>
@@ -209,6 +213,7 @@ import {
   formatCategoryTitle,
   formatDateTime,
   formatDuration,
+  formatPluginTitle,
   summarizeTiming,
 } from '../utils/format';
 
@@ -303,7 +308,7 @@ function categoryName(id: string): string {
 
 function pluginName(id: string): string {
   const p = store.plugins.find((x) => x.id === id);
-  return p ? p.title : id;
+  return formatPluginTitle(id, p ? p.title : id, t);
 }
 
 async function handleAbort(jobId: string) {

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"cronicle-go/internal/auth"
 	"cronicle-go/internal/model"
 )
 
@@ -13,8 +14,41 @@ var idSanitizeRe = regexp.MustCompile(`[^a-zA-Z0-9_]+`)
 
 // --- API Keys ---
 
-func (s *Server) handleListAPIKeys(w http.ResponseWriter, _ *http.Request, _ *model.Principal, _ *model.Session) {
-	items, err := s.store.ListAPIKeys()
+func sanitizeAPIKeyPrivileges(p *model.Principal, raw map[string]int) (map[string]int, int, string) {
+	if raw == nil {
+		return map[string]int{}, 0, ""
+	}
+	if raw["admin"] == 1 {
+		return nil, http.StatusBadRequest, "API 密钥不允许授予管理员权限"
+	}
+	isAdmin := auth.IsAdmin(p)
+	out := map[string]int{}
+	for k, v := range raw {
+		if k == "admin" || v != 1 {
+			continue
+		}
+		if !isAdmin && !auth.HasPrivilege(p, k) {
+			return nil, http.StatusForbidden, "无法为 API 密钥分配当前账号未拥有的权限: " + k
+		}
+		out[k] = 1
+	}
+	return out, 0, ""
+}
+
+func (s *Server) handleListAPIKeys(w http.ResponseWriter, _ *http.Request, p *model.Principal, _ *model.Session) {
+	if p.IsAPIKey {
+		writeError(w, http.StatusForbidden, 403, "API 密钥管理仅支持登录会话，不支持使用 API 密钥调用")
+		return
+	}
+	var (
+		items []model.APIKey
+		err   error
+	)
+	if auth.IsAdmin(p) {
+		items, err = s.store.ListAPIKeys()
+	} else {
+		items, err = s.store.ListAPIKeysByUsername(p.Username)
+	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, 500, err.Error())
 		return
@@ -23,6 +57,10 @@ func (s *Server) handleListAPIKeys(w http.ResponseWriter, _ *http.Request, _ *mo
 }
 
 func (s *Server) handleCreateAPIKey(w http.ResponseWriter, r *http.Request, p *model.Principal, _ *model.Session) {
+	if p.IsAPIKey {
+		writeError(w, http.StatusForbidden, 403, "API 密钥管理仅支持登录会话，不支持使用 API 密钥调用")
+		return
+	}
 	var req model.APIKey
 	if err := decodeJSONBody(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, 400, "请求 JSON 无效")
@@ -40,6 +78,12 @@ func (s *Server) handleCreateAPIKey(w http.ResponseWriter, r *http.Request, p *m
 		writeError(w, http.StatusConflict, 409, "该 API Key 已存在")
 		return
 	}
+	privs, status, msg := sanitizeAPIKeyPrivileges(p, req.Privileges)
+	if status != 0 {
+		writeError(w, status, status, msg)
+		return
+	}
+	req.Privileges = privs
 	req.Username = p.Username
 	if err := s.store.CreateAPIKey(&req); err != nil {
 		writeError(w, http.StatusInternalServerError, 500, err.Error())
@@ -51,10 +95,18 @@ func (s *Server) handleCreateAPIKey(w http.ResponseWriter, r *http.Request, p *m
 }
 
 func (s *Server) handleUpdateAPIKey(w http.ResponseWriter, r *http.Request, p *model.Principal, _ *model.Session) {
+	if p.IsAPIKey {
+		writeError(w, http.StatusForbidden, 403, "API 密钥管理仅支持登录会话，不支持使用 API 密钥调用")
+		return
+	}
 	id := r.PathValue("id")
 	existing, err := s.store.GetAPIKeyByID(id)
 	if err != nil {
 		writeError(w, http.StatusNotFound, 404, "未找到指定 API Key")
+		return
+	}
+	if !auth.IsAdmin(p) && existing.Username != p.Username {
+		writeError(w, http.StatusForbidden, 403, "无权修改他人的 API 密钥")
 		return
 	}
 	var req struct {
@@ -69,7 +121,18 @@ func (s *Server) handleUpdateAPIKey(w http.ResponseWriter, r *http.Request, p *m
 		return
 	}
 	if req.Key != nil {
-		existing.Key = strings.TrimSpace(*req.Key)
+		trimmedKey := strings.TrimSpace(*req.Key)
+		if trimmedKey == "" {
+			writeError(w, http.StatusBadRequest, 400, "API Key 不能为空")
+			return
+		}
+		if trimmedKey != existing.Key {
+			if _, err := s.store.GetAPIKeyBySecret(trimmedKey); err == nil {
+				writeError(w, http.StatusConflict, 409, "该 API Key 已存在")
+				return
+			}
+		}
+		existing.Key = trimmedKey
 	}
 	if req.Title != nil {
 		if strings.ContainsAny(*req.Title, "<>") {
@@ -85,7 +148,12 @@ func (s *Server) handleUpdateAPIKey(w http.ResponseWriter, r *http.Request, p *m
 		existing.Active = *req.Active
 	}
 	if req.Privileges != nil {
-		existing.Privileges = req.Privileges
+		privs, status, msg := sanitizeAPIKeyPrivileges(p, req.Privileges)
+		if status != 0 {
+			writeError(w, status, status, msg)
+			return
+		}
+		existing.Privileges = privs
 	}
 	if err := s.store.UpdateAPIKey(existing); err != nil {
 		writeError(w, http.StatusInternalServerError, 500, err.Error())
@@ -97,10 +165,18 @@ func (s *Server) handleUpdateAPIKey(w http.ResponseWriter, r *http.Request, p *m
 }
 
 func (s *Server) handleDeleteAPIKey(w http.ResponseWriter, r *http.Request, p *model.Principal, _ *model.Session) {
+	if p.IsAPIKey {
+		writeError(w, http.StatusForbidden, 403, "API 密钥管理仅支持登录会话，不支持使用 API 密钥调用")
+		return
+	}
 	id := r.PathValue("id")
 	existing, err := s.store.GetAPIKeyByID(id)
 	if err != nil {
 		writeError(w, http.StatusNotFound, 404, "未找到指定 API Key")
+		return
+	}
+	if !auth.IsAdmin(p) && existing.Username != p.Username {
+		writeError(w, http.StatusForbidden, 403, "无权删除他人的 API 密钥")
 		return
 	}
 	if err := s.store.DeleteAPIKey(id); err != nil {
@@ -286,6 +362,7 @@ func (s *Server) handleCreatePlugin(w http.ResponseWriter, r *http.Request, p *m
 		writeError(w, http.StatusBadRequest, 400, "插件名称不能包含 HTML 元字符")
 		return
 	}
+	plug.Builtin = false
 	if plug.ID != "" {
 		plug.ID = strings.ToLower(idSanitizeRe.ReplaceAllString(plug.ID, ""))
 	}
@@ -311,6 +388,10 @@ func (s *Server) handleUpdatePlugin(w http.ResponseWriter, r *http.Request, p *m
 		writeError(w, http.StatusNotFound, 404, "插件不存在")
 		return
 	}
+	if plug.Builtin {
+		writeError(w, http.StatusBadRequest, 400, "内置插件为只读，不允许修改")
+		return
+	}
 	var req struct {
 		Title     *string             `json:"title"`
 		Enabled   *bool               `json:"enabled"`
@@ -326,12 +407,21 @@ func (s *Server) handleUpdatePlugin(w http.ResponseWriter, r *http.Request, p *m
 		return
 	}
 	if req.Title != nil {
-		plug.Title = strings.TrimSpace(*req.Title)
+		trimmedTitle := strings.TrimSpace(*req.Title)
+		if trimmedTitle == "" {
+			writeError(w, http.StatusBadRequest, 400, "插件名称不能为空")
+			return
+		}
+		if strings.ContainsAny(trimmedTitle, "<>") {
+			writeError(w, http.StatusBadRequest, 400, "插件名称不能包含 HTML 元字符")
+			return
+		}
+		plug.Title = trimmedTitle
 	}
 	if req.Enabled != nil {
 		plug.Enabled = *req.Enabled
 	}
-	if req.Command != nil && !plug.Builtin {
+	if req.Command != nil {
 		plug.Command = strings.TrimSpace(*req.Command)
 	}
 	if req.Params != nil {
@@ -373,7 +463,7 @@ func (s *Server) handleDeletePlugin(w http.ResponseWriter, r *http.Request, p *m
 		return
 	}
 	if plug.Builtin {
-		writeError(w, http.StatusBadRequest, 400, "内置插件不允许删除，可选择禁用")
+		writeError(w, http.StatusBadRequest, 400, "内置插件为只读，不允许删除")
 		return
 	}
 	if err := s.store.DeletePlugin(id); err != nil {

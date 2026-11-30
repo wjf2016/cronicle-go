@@ -16,8 +16,8 @@
           </p>
         </div>
         <div class="cr-gap-8">
-          <router-link to="/admin?tab=apiKeys" class="el-button">
-            {{ isZh ? '返回 API 密钥管理' : 'Manage API Keys' }}
+          <router-link to="/account" class="el-button">
+            {{ isZh ? '返回个人账户' : 'Back to My Account' }}
           </router-link>
         </div>
       </div>
@@ -44,8 +44,8 @@
             <li>
               {{
                 isZh
-                  ? '注意：修改个人账号或注销账号接口（PUT/DELETE /api/v1/account）仅支持网页登录会话，不可用 API 密钥调用。'
-                  : 'Note: PUT/DELETE /api/v1/account requires an interactive user session and rejects API keys.'
+                  ? '注意：管理员专属操作（用户管理、分类/插件/API 密钥增删改、删除历史作业、查看系统审计日志）及个人账号操作（PUT/DELETE /api/v1/account）仅支持管理员或用户登录会话，不可通过 API 密钥调用。'
+                  : 'Note: Admin-only operations (managing users, categories, plugins, API keys, deleting jobs, viewing audit logs) and account endpoints (PUT/DELETE /api/v1/account) require an interactive session and reject API keys.'
               }}
             </li>
           </ul>
@@ -68,7 +68,7 @@
             </li>
             <li>
               <code>403</code> —
-              {{ isZh ? 'API 密钥缺少对应权限（如 run_events / admin）或分类受限' : 'Forbidden / missing required privilege or category access' }}
+              {{ isZh ? 'API 密钥缺少对应权限（如 run_events / create_events）或分类受限' : 'Forbidden / missing required privilege or category access' }}
             </li>
             <li>
               <code>404 / 409</code> —
@@ -329,7 +329,7 @@ const copyStates = reactive<Record<string, 'ok' | 'fail' | ''>>({});
 const copyTimers = new Map<string, number>();
 
 const privilegeOptions = computed(() => {
-  const keys = ['create_events', 'edit_events', 'delete_events', 'run_events', 'abort_events', 'state_update', 'admin'];
+  const keys = ['create_events', 'edit_events', 'delete_events', 'run_events', 'abort_events', 'state_update'];
   return keys.map((k) => {
     const i18nKey = 'admin.privilegeItems.' + k;
     return {

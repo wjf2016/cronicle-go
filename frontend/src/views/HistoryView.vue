@@ -72,7 +72,11 @@
               {{ formatCategoryTitle(row.category, row.category_title, t) }}
             </template>
           </el-table-column>
-          <el-table-column prop="plugin_title" :label="t('common.plugin')" width="130" />
+          <el-table-column :label="t('common.plugin')" width="130">
+            <template #default="{ row }">
+              {{ formatPluginTitle(row.plugin, row.plugin_title, t) }}
+            </template>
+          </el-table-column>
           <el-table-column :label="t('history.result')" width="110">
             <template #default="{ row }">
               <el-tag :type="row.code === 0 ? 'success' : 'danger'" size="small">
@@ -112,7 +116,7 @@ import { useI18n } from 'vue-i18n';
 import * as echarts from 'echarts';
 import { useAppStore } from '../stores/app';
 import { api } from '../api/client';
-import { formatBytes, formatCategoryTitle, formatDateTime, formatDuration } from '../utils/format';
+import { formatBytes, formatCategoryTitle, formatDateTime, formatDuration, formatPluginTitle } from '../utils/format';
 import type { JobSummary } from '../types/api';
 
 const route = useRoute();

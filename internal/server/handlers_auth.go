@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 	"net/mail"
 	"regexp"
@@ -11,6 +12,7 @@ import (
 
 	"cronicle-go/internal/auth"
 	"cronicle-go/internal/model"
+	"cronicle-go/internal/storage"
 )
 
 var (
@@ -161,8 +163,12 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	privs := map[string]int{}
 	for k, v := range s.cfg.DefaultPrivileges {
+		if k == "admin" {
+			continue
+		}
 		privs[k] = v
 	}
+	privs["admin"] = 0
 	user := &model.User{
 		Username:   req.Username,
 		Password:   hash,
@@ -248,12 +254,26 @@ func (s *Server) buildBootstrapSnapshot(p *model.Principal) map[string]any {
 	}
 }
 
+func (s *Server) resolveUpdatedUsername(oldUsername, rawNew string) (string, int, string) {
+	newName := strings.ToLower(strings.TrimSpace(rawNew))
+	if !usernameRe.MatchString(newName) {
+		return "", http.StatusBadRequest, "用户名仅支持字母、数字、点号与连字符"
+	}
+	if newName != oldUsername {
+		if _, err := s.store.GetUser(newName); err == nil {
+			return "", http.StatusConflict, "用户名已存在"
+		}
+	}
+	return newName, 0, ""
+}
+
 func (s *Server) handleUpdateAccount(w http.ResponseWriter, r *http.Request, p *model.Principal, _ *model.Session) {
 	if p.IsAPIKey {
 		writeError(w, http.StatusBadRequest, 400, "API Key 无法修改个人账户")
 		return
 	}
 	var req struct {
+		Username    string `json:"username"`
 		OldPassword string `json:"old_password"`
 		NewPassword string `json:"new_password"`
 		FullName    string `json:"full_name"`
@@ -271,6 +291,15 @@ func (s *Server) handleUpdateAccount(w http.ResponseWriter, r *http.Request, p *
 	if !auth.VerifyPassword(user.Password, req.OldPassword) {
 		writeError(w, http.StatusForbidden, 403, "当前密码不正确")
 		return
+	}
+	oldUsername := user.Username
+	if strings.TrimSpace(req.Username) != "" {
+		newUsername, status, msg := s.resolveUpdatedUsername(oldUsername, req.Username)
+		if status != 0 {
+			writeError(w, status, status, msg)
+			return
+		}
+		user.Username = newUsername
 	}
 	if strings.TrimSpace(req.FullName) != "" {
 		user.FullName = strings.TrimSpace(req.FullName)
@@ -294,11 +323,20 @@ func (s *Server) handleUpdateAccount(w http.ResponseWriter, r *http.Request, p *
 		}
 		user.Password = hash
 	}
-	if err := s.store.UpdateUser(user); err != nil {
+	if err := s.store.UpdateUserWithRename(oldUsername, user); err != nil {
+		if errors.Is(err, storage.ErrConflict) {
+			writeError(w, http.StatusConflict, 409, "用户名已存在")
+			return
+		}
 		writeError(w, http.StatusInternalServerError, 500, "更新账户失败")
 		return
 	}
-	s.recordActivity("user_update", "Account updated: "+user.Username, p, r, nil)
+	p.Username = user.Username
+	desc := "Account updated: " + user.Username
+	if oldUsername != user.Username {
+		desc = "Account updated: " + oldUsername + " -> " + user.Username
+	}
+	s.recordActivity("user_update", desc, p, r, nil)
 	writeJSON(w, http.StatusOK, map[string]any{"code": 0, "user": user})
 }
 
@@ -314,6 +352,10 @@ func (s *Server) handleDeleteAccount(w http.ResponseWriter, r *http.Request, p *
 	user, err := s.store.GetUser(p.Username)
 	if err != nil {
 		writeError(w, http.StatusNotFound, 404, "用户不存在")
+		return
+	}
+	if user.Privileges["admin"] == 1 {
+		writeError(w, http.StatusBadRequest, 400, "系统唯一管理员账号不允许注销")
 		return
 	}
 	if req.Password != "" && !auth.VerifyPassword(user.Password, req.Password) {
@@ -392,6 +434,23 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request, p *mod
 		writeError(w, http.StatusInternalServerError, 500, "密码加密失败")
 		return
 	}
+	privs := map[string]int{}
+	for k, v := range req.Privileges {
+		privs[k] = v
+	}
+	if privs["admin"] == 1 {
+		hasAdmin, err := s.store.HasOtherAdmin("")
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, 500, "校验管理员状态失败")
+			return
+		}
+		if hasAdmin {
+			writeError(w, http.StatusBadRequest, 400, "系统仅允许存在一个管理员账号")
+			return
+		}
+	} else {
+		privs["admin"] = 0
+	}
 	active := true
 	if req.Active != nil {
 		active = *req.Active
@@ -402,7 +461,7 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request, p *mod
 		FullName:   strings.TrimSpace(req.FullName),
 		Email:      strings.TrimSpace(req.Email),
 		Active:     active,
-		Privileges: req.Privileges,
+		Privileges: privs,
 	}
 	if u.FullName == "" {
 		u.FullName = u.Username
@@ -424,6 +483,7 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request, p *mod
 		return
 	}
 	var req struct {
+		Username   *string        `json:"username"`
 		Password   string         `json:"password"`
 		FullName   *string        `json:"full_name"`
 		Email      *string        `json:"email"`
@@ -433,6 +493,18 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request, p *mod
 	if err := decodeJSONBody(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, 400, "请求 JSON 无效")
 		return
+	}
+	if req.Username != nil {
+		if strings.TrimSpace(*req.Username) == "" {
+			writeError(w, http.StatusBadRequest, 400, "用户名不能为空")
+			return
+		}
+		newUsername, status, msg := s.resolveUpdatedUsername(target, *req.Username)
+		if status != 0 {
+			writeError(w, status, status, msg)
+			return
+		}
+		u.Username = newUsername
 	}
 	if req.FullName != nil {
 		u.FullName = strings.TrimSpace(*req.FullName)
@@ -444,11 +516,41 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request, p *mod
 		}
 		u.Email = strings.TrimSpace(*req.Email)
 	}
+	wasAdmin := u.Privileges["admin"] == 1
 	if req.Active != nil {
+		if wasAdmin && !*req.Active {
+			writeError(w, http.StatusBadRequest, 400, "系统唯一管理员账号不允许停用")
+			return
+		}
 		u.Active = *req.Active
 	}
 	if req.Privileges != nil {
-		u.Privileges = req.Privileges
+		nextPrivs := map[string]int{}
+		for k, v := range req.Privileges {
+			nextPrivs[k] = v
+		}
+		willAdmin := nextPrivs["admin"] == 1
+		if wasAdmin && !willAdmin {
+			writeError(w, http.StatusBadRequest, 400, "系统唯一管理员不可取消管理员身份")
+			return
+		}
+		if !wasAdmin && willAdmin {
+			hasAdmin, err := s.store.HasOtherAdmin(target)
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, 500, "校验管理员状态失败")
+				return
+			}
+			if hasAdmin {
+				writeError(w, http.StatusBadRequest, 400, "系统仅允许存在一个管理员账号")
+				return
+			}
+		}
+		if wasAdmin {
+			nextPrivs["admin"] = 1
+		} else {
+			nextPrivs["admin"] = 0
+		}
+		u.Privileges = nextPrivs
 	}
 	if req.Password != "" {
 		hash, err := auth.HashPassword(req.Password)
@@ -458,11 +560,22 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request, p *mod
 		}
 		u.Password = hash
 	}
-	if err := s.store.UpdateUser(u); err != nil {
+	if err := s.store.UpdateUserWithRename(target, u); err != nil {
+		if errors.Is(err, storage.ErrConflict) {
+			writeError(w, http.StatusConflict, 409, "用户名已存在")
+			return
+		}
 		writeError(w, http.StatusInternalServerError, 500, err.Error())
 		return
 	}
-	s.recordActivity("user_update", "User updated: "+u.Username, p, r, map[string]any{"username": u.Username, "full_name": u.FullName})
+	if !p.IsAPIKey && p.Username == target {
+		p.Username = u.Username
+	}
+	desc := "User updated: " + u.Username
+	if target != u.Username {
+		desc = "User updated: " + target + " -> " + u.Username
+	}
+	s.recordActivity("user_update", desc, p, r, map[string]any{"username": u.Username, "full_name": u.FullName})
 	s.engine.BroadcastDataChange("users", map[string]any{})
 	writeJSON(w, http.StatusOK, map[string]any{"code": 0, "user": u})
 }
@@ -471,6 +584,15 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request, p *mod
 	target := strings.ToLower(strings.TrimSpace(r.PathValue("username")))
 	if !p.IsAPIKey && p.Username == target {
 		writeError(w, http.StatusBadRequest, 400, "无法在管理员界面删除当前登录账号自身")
+		return
+	}
+	targetUser, err := s.store.GetUser(target)
+	if err != nil {
+		writeError(w, http.StatusNotFound, 404, "用户不存在")
+		return
+	}
+	if targetUser.Privileges["admin"] == 1 {
+		writeError(w, http.StatusBadRequest, 400, "系统唯一管理员账号不允许删除")
 		return
 	}
 	if err := s.store.DeleteUser(target); err != nil {

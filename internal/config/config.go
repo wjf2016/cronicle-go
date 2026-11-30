@@ -19,7 +19,7 @@ type Config struct {
 	ListenAddr     string `yaml:"listen_addr" json:"listen_addr"`
 	HTTPPort       int    `yaml:"http_port" json:"http_port"`
 	BaseAppURL     string `yaml:"base_app_url" json:"base_app_url"`
-	OpenBrowser    *bool  `yaml:"open_browser" json:"open_browser"`
+	OpenBrowser    *bool  `yaml:"open_browser,omitempty" json:"open_browser"`
 	NoOpen         bool   `yaml:"-" json:"-"`
 	DataDir        string `yaml:"data_dir" json:"data_dir"`
 	DBPath         string `yaml:"db_path" json:"db_path"`
@@ -114,12 +114,11 @@ func boolPtr(v bool) *bool {
 
 // DefaultConfig 生成带合理默认值的配置对象
 func DefaultConfig(baseDir string) *Config {
-	defaultOpen := runtime.GOOS == "windows"
 	return &Config{
 		ListenAddr:            "127.0.0.1",
 		HTTPPort:              3012,
 		BaseAppURL:            "",
-		OpenBrowser:           boolPtr(defaultOpen),
+		OpenBrowser:           nil,
 		DataDir:               filepath.Join(baseDir, "data"),
 		DBPath:                "",
 		LogDir:                filepath.Join(baseDir, "logs"),
@@ -340,13 +339,17 @@ func (c *Config) Validate() error {
 
 // ShouldOpenBrowser 判断当前启动是否应在系统默认浏览器中打开页面
 func (c *Config) ShouldOpenBrowser() bool {
-	if c.NoOpen {
+	return c.shouldOpenBrowser(runtime.GOOS)
+}
+
+func (c *Config) shouldOpenBrowser(goos string) bool {
+	if goos == "linux" || c.NoOpen {
 		return false
 	}
 	if c.OpenBrowser != nil {
 		return *c.OpenBrowser
 	}
-	return runtime.GOOS == "windows"
+	return goos == "windows"
 }
 
 // BrowserOpenURL 返回本机打开浏览器应访问的地址
@@ -364,12 +367,20 @@ func fileExists(p string) bool {
 }
 
 func writeDefaultYAML(path string, cfg *Config) error {
-	data, err := yaml.Marshal(cfg)
+	// 默认生成的配置文件使用相对路径并留空 open_browser，避免绑死当前主机路径与系统差异，便于跨平台迁移
+	persisted := *cfg
+	persisted.DataDir = "data"
+	persisted.LogDir = "logs"
+	persisted.QueueDir = "queue"
+	persisted.OpenBrowser = nil
+
+	data, err := yaml.Marshal(&persisted)
 	if err != nil {
 		return err
 	}
 	header := "# Cronicle Go 单机版配置文件\n" +
 		"# listen_addr 仅允许 \"127.0.0.1\"（仅本机访问）或 \"0.0.0.0\"（监听所有网卡）\n" +
-		"# Windows 默认启动自动打开浏览器，Linux 默认不自动打开\n\n"
+		"# data_dir / log_dir / queue_dir 支持相对路径（相对于程序所在目录），便于跨机器迁移\n" +
+		"# Windows 默认启动自动打开浏览器（可配置 open_browser: false 关闭），Linux 始终不自动打开\n\n"
 	return os.WriteFile(path, append([]byte(header), data...), 0644)
 }

@@ -5,10 +5,22 @@
         <div class="cr-gap-8">
           <el-button @click="goBack">{{ t('common.back') }}</el-button>
           <h2 class="cr-section-title">
-            {{ isEditing ? t('admin.editPlugin') : t('admin.addPlugin') }}
+            {{
+              isEditing
+                ? plugForm.builtin
+                  ? t('admin.viewPlugin')
+                  : t('admin.editPlugin')
+                : t('admin.addPlugin')
+            }}
           </h2>
+          <el-tag v-if="plugForm.builtin" size="small">{{
+            t('admin.builtinTag')
+          }}</el-tag>
+          <el-tag v-if="plugForm.builtin" type="info" size="small">{{
+            t('admin.readonlyTag')
+          }}</el-tag>
         </div>
-        <div class="cr-gap-8">
+        <div v-if="!plugForm.builtin" class="cr-gap-8">
           <el-button @click="goBack">{{ t('common.cancel') }}</el-button>
           <el-button type="primary" :loading="saving" @click="savePlugin">
             {{ t('common.save') }}
@@ -16,7 +28,7 @@
         </div>
       </div>
 
-      <el-form :model="plugForm" label-width="110px">
+      <el-form :model="plugForm" :disabled="plugForm.builtin" label-width="110px">
         <el-form-item :label="t('common.title')" required>
           <el-input v-model="plugForm.title" />
         </el-form-item>
@@ -46,10 +58,12 @@
                 <div class="cr-param-row">
                   <el-input
                     v-model="p.id"
+                    :disabled="plugForm.builtin"
                     :placeholder="t('admin.paramId')"
                     class="cr-param-id" />
                   <el-select
                     v-model="p.type"
+                    :disabled="plugForm.builtin"
                     class="cr-param-type"
                     @change="onParamTypeChange(p)">
                     <el-option :label="t('admin.paramTypeText')" value="text" />
@@ -140,6 +154,7 @@
                       }}</span>
                       <el-input
                         v-model="p._itemsText"
+                        :disabled="plugForm.builtin"
                         placeholder="item1, item2, item3"
                         @change="syncSelectItems(p)" />
                     </div>
@@ -166,7 +181,7 @@
                 </div>
               </div>
 
-              <div class="cr-param-actions">
+              <div v-if="!plugForm.builtin" class="cr-param-actions">
                 <el-button
                   type="danger"
                   plain
@@ -177,7 +192,7 @@
                 </el-button>
               </div>
             </div>
-            <div>
+            <div v-if="!plugForm.builtin">
               <el-button size="small" @click="addPlugParam">{{
                 t('admin.addParam')
               }}</el-button>
@@ -185,13 +200,13 @@
           </div>
         </el-form-item>
 
-        <div class="cr-form-footer">
+        <div v-if="!plugForm.builtin" class="cr-form-footer">
           <el-button @click="goBack">{{ t('common.cancel') }}</el-button>
-          <el-button v-if="isEditing && !plugForm.builtin" @click="copyPlugin">
+          <el-button v-if="isEditing" @click="copyPlugin">
             {{ t('common.copy') }}
           </el-button>
           <el-button
-            v-if="isEditing && !plugForm.builtin"
+            v-if="isEditing"
             type="danger"
             plain
             :loading="deleting"
@@ -203,6 +218,9 @@
           </el-button>
         </div>
       </el-form>
+      <div v-if="plugForm.builtin" class="cr-form-footer">
+        <el-button @click="goBack">{{ t('common.back') }}</el-button>
+      </div>
     </section>
   </div>
 </template>
@@ -214,6 +232,7 @@
   import { ElMessage, ElMessageBox } from 'element-plus';
   import { useAppStore } from '../stores/app';
   import { api } from '../api/client';
+  import { formatPluginParamTitle, formatPluginTitle } from '../utils/format';
   import type { Plugin, PluginParam } from '../types/api';
 
   interface EditablePluginParam extends PluginParam {
@@ -253,7 +272,7 @@
     params: [],
   });
 
-  function toEditableParam(raw: PluginParam): EditablePluginParam {
+  function toEditableParam(pluginId: string, builtin: boolean, raw: PluginParam): EditablePluginParam {
     const items = Array.isArray(raw.items) ? [...raw.items] : [];
     let value: string | number | boolean =
       raw.value !== undefined && raw.value !== null ? raw.value : '';
@@ -265,10 +284,13 @@
     } else {
       value = String(value);
     }
+    const displayTitle = builtin
+      ? formatPluginParamTitle(pluginId, raw.id, raw.title, t)
+      : raw.title || '';
     return {
       id: raw.id || '',
       type: raw.type || 'text',
-      title: raw.title || '',
+      title: displayTitle,
       value,
       size: raw.size || 20,
       rows: raw.rows || 5,
@@ -278,12 +300,18 @@
   }
 
   function applyPlugin(plug: Plugin, asCopy = false) {
-    plugForm.title = asCopy ? plug.title + ' (Copy)' : plug.title;
+    plugForm.title = asCopy
+      ? plug.title + ' (Copy)'
+      : plug.builtin
+        ? formatPluginTitle(plug.id, plug.title, t)
+        : plug.title;
     plugForm.enabled = plug.enabled;
     plugForm.command = plug.command;
     plugForm.builtin = asCopy ? false : plug.builtin;
     plugForm.cwd = plug.cwd || '';
-    plugForm.params = (plug.params || []).map(toEditableParam);
+    plugForm.params = (plug.params || []).map((raw) =>
+      toEditableParam(plug.id, plug.builtin && !asCopy, raw),
+    );
   }
 
   function resetDefaults() {
@@ -458,6 +486,7 @@
   }
 
   async function savePlugin() {
+    if (plugForm.builtin) return;
     const params = buildValidatedParams();
     if (!params) return;
 
@@ -515,6 +544,14 @@
     () => [route.params.id, route.query.copy],
     () => {
       initForm();
+    },
+  );
+  watch(
+    () => store.locale,
+    () => {
+      if (plugForm.builtin) {
+        initForm();
+      }
     },
   );
 </script>

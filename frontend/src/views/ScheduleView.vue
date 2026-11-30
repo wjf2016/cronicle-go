@@ -30,7 +30,7 @@
             <el-option
               v-for="p in store.plugins"
               :key="p.id"
-              :label="p.title"
+              :label="formatPluginTitle(p.id, p.title, t)"
               :value="p.id" />
           </el-select>
           <el-button
@@ -145,7 +145,7 @@
   import { ElMessage, ElMessageBox } from 'element-plus';
   import { useAppStore } from '../stores/app';
   import { api } from '../api/client';
-  import { formatCategoryTitle, summarizeTiming } from '../utils/format';
+  import { formatCategoryTitle, formatPluginTitle, summarizeTiming } from '../utils/format';
   import type { EventItem } from '../types/api';
 
   const route = useRoute();
@@ -175,7 +175,7 @@
 
   function pluginTitle(id: string) {
     const p = store.plugins.find((x) => x.id === id);
-    return p ? p.title : id;
+    return formatPluginTitle(id, p ? p.title : id, t);
   }
 
   function lastCode(eventId: string): number | undefined {

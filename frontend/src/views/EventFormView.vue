@@ -46,7 +46,12 @@
 
         <el-form-item :label="t('common.plugin')" prop="plugin">
           <el-select v-model="form.plugin" class="cr-full-width" @change="onPluginChange">
-            <el-option v-for="p in store.plugins" :key="p.id" :label="p.title" :value="p.id" />
+            <el-option
+              v-for="p in store.plugins"
+              :key="p.id"
+              :label="formatPluginTitle(p.id, p.title, t)"
+              :value="p.id"
+            />
           </el-select>
         </el-form-item>
 
@@ -278,11 +283,13 @@
                   :model-value="Boolean(form.params[param.id])"
                   @update:model-value="(val: boolean) => (form.params[param.id] = val ? 1 : 0)"
                 >
-                  {{ param.title }}
+                  {{ formatPluginParamTitle(form.plugin, param.id, param.title, t) }}
                 </el-checkbox>
               </template>
               <template v-else>
-                <div class="cr-event-param-label">{{ param.title }}</div>
+                <div class="cr-event-param-label">
+                  {{ formatPluginParamTitle(form.plugin, param.id, param.title, t) }}
+                </div>
                 <el-input
                   v-if="param.type === 'text'"
                   v-model="form.params[param.id] as string"
@@ -441,7 +448,7 @@ import { Clock } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import { useAppStore } from '../stores/app';
 import { api } from '../api/client';
-import { formatCategoryTitle, summarizeTiming } from '../utils/format';
+import { formatCategoryTitle, formatPluginParamTitle, formatPluginTitle, summarizeTiming } from '../utils/format';
 import type { EventItem, Timing } from '../types/api';
 
 const route = useRoute();

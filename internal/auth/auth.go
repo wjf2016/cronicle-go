@@ -166,13 +166,35 @@ func (m *Manager) AuthenticateRequest(r *http.Request) (*model.Principal, *model
 		if err != nil || !ak.Active {
 			return nil, nil, ErrUnauthorized
 		}
+		effectivePrivs := map[string]int{}
+		if ak.Username != "" {
+			owner, err := m.store.GetUser(ak.Username)
+			if err != nil || !owner.Active {
+				return nil, nil, ErrUnauthorized
+			}
+			ownerIsAdmin := owner.Privileges != nil && owner.Privileges["admin"] == 1
+			for k, v := range ak.Privileges {
+				if k == "admin" || v != 1 {
+					continue
+				}
+				if ownerIsAdmin || (owner.Privileges != nil && owner.Privileges[k] == 1) {
+					effectivePrivs[k] = 1
+				}
+			}
+		} else {
+			for k, v := range ak.Privileges {
+				if k != "admin" && v == 1 {
+					effectivePrivs[k] = 1
+				}
+			}
+		}
 		return &model.Principal{
 			IsAPIKey:   true,
 			Username:   ak.Username,
 			APIKeyID:   ak.ID,
 			APIKey:     ak.Key,
 			APIKeyName: ak.Title,
-			Privileges: ak.Privileges,
+			Privileges: effectivePrivs,
 		}, nil, nil
 	}
 
@@ -222,20 +244,20 @@ func (m *Manager) AuthenticateSessionToken(token string) (*model.Principal, *mod
 	}, sess, nil
 }
 
-// HasPrivilege 检查主体是否具备某项功能权限（admin 默认拥有全部权限）
+// HasPrivilege 检查主体是否具备某项功能权限（仅非 API 密钥的管理员默认拥有全部权限）
 func HasPrivilege(p *model.Principal, priv string) bool {
 	if p == nil || p.Privileges == nil {
 		return false
 	}
-	if p.Privileges["admin"] == 1 {
+	if IsAdmin(p) {
 		return true
 	}
 	return p.Privileges[priv] == 1
 }
 
-// IsAdmin 检查主体是否为管理员
+// IsAdmin 检查主体是否为管理员（API 密钥不可担任管理员）
 func IsAdmin(p *model.Principal) bool {
-	return p != nil && p.Privileges != nil && p.Privileges["admin"] == 1
+	return p != nil && !p.IsAPIKey && p.Privileges != nil && p.Privileges["admin"] == 1
 }
 
 // HasCategoryPrivilege 检查主体是否有权访问指定分类（若开启 cat_limit 则校验 cat_<id>）
@@ -243,7 +265,7 @@ func HasCategoryPrivilege(p *model.Principal, categoryID string) bool {
 	if p == nil || p.Privileges == nil {
 		return false
 	}
-	if p.Privileges["admin"] == 1 {
+	if IsAdmin(p) {
 		return true
 	}
 	if p.Privileges["cat_limit"] != 1 {
@@ -252,12 +274,12 @@ func HasCategoryPrivilege(p *model.Principal, categoryID string) bool {
 	return p.Privileges["cat_"+categoryID] == 1
 }
 
-// AllowedCategories 返回主体允许访问的分类集合；返回 nil 表示不限制（admin 或未启用 cat_limit）
+// AllowedCategories 返回主体允许访问的分类集合；返回 nil 表示不限制（管理员或未启用 cat_limit）
 func AllowedCategories(p *model.Principal) map[string]bool {
 	if p == nil || p.Privileges == nil {
 		return map[string]bool{}
 	}
-	if p.Privileges["admin"] == 1 || p.Privileges["cat_limit"] != 1 {
+	if IsAdmin(p) || p.Privileges["cat_limit"] != 1 {
 		return nil
 	}
 	allowed := map[string]bool{}

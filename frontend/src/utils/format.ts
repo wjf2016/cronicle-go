@@ -472,6 +472,66 @@ export function formatCategoryDescription(
   return rawDesc || '';
 }
 
+const BUILTIN_PLUGIN_TITLES: Record<string, string> = {
+  shellplug: 'Shell Script',
+  urlplug: 'HTTP Request',
+  testplug: 'Test Plugin',
+};
+
+const BUILTIN_PLUGIN_PARAM_TITLES: Record<string, Record<string, string>> = {
+  shellplug: {
+    interpreter: 'Interpreter',
+    script: 'Script Source',
+    annotate: 'Add Date/Time Stamps to Log',
+    json: 'Interpret JSON in Output',
+  },
+  urlplug: {
+    method: 'Method',
+    url: 'URL',
+    headers: 'Request Headers',
+    data: 'Request Body',
+    timeout: 'Timeout (Seconds)',
+    connect_timeout: 'Connect Timeout (Seconds)',
+    follow: 'Follow Redirects',
+    ssl_cert_bypass: 'SSL Cert Bypass',
+    success_match: 'Success Match',
+    error_match: 'Error Match',
+  },
+  testplug: {
+    duration: 'Test Duration (seconds)',
+    progress: 'Report Progress',
+    burn: 'Burn Memory/CPU',
+    action: 'Simulate Action',
+    secret: 'Secret',
+  },
+};
+
+export function formatPluginTitle(
+  pluginId: string | undefined,
+  rawTitle: string | undefined,
+  t: (key: string) => string
+): string {
+  const defaultTitle = pluginId ? BUILTIN_PLUGIN_TITLES[pluginId] : '';
+  if (pluginId && defaultTitle && (!rawTitle || rawTitle === defaultTitle)) {
+    return t('admin.builtinPlugins.' + pluginId + '.title');
+  }
+  return rawTitle || pluginId || '';
+}
+
+export function formatPluginParamTitle(
+  pluginId: string | undefined,
+  paramId: string | undefined,
+  rawTitle: string | undefined,
+  t: (key: string) => string
+): string {
+  const paramMap = pluginId ? BUILTIN_PLUGIN_PARAM_TITLES[pluginId] : undefined;
+  const defaultTitle = paramMap && paramId ? paramMap[paramId] : '';
+  if (pluginId && paramId && defaultTitle && (!rawTitle || rawTitle === defaultTitle)) {
+    return t('admin.builtinPlugins.' + pluginId + '.params.' + paramId);
+  }
+  return rawTitle || paramId || '';
+}
+
 function legacyCopyText(text: string): boolean {
   const prev = document.activeElement as HTMLElement | null;
   const ta = document.createElement('textarea');

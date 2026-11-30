@@ -77,7 +77,9 @@
           <el-descriptions-item :label="t('common.category')">
             {{ formatCategoryTitle(displayJob.category, displayJob.category_title, t) }}
           </el-descriptions-item>
-          <el-descriptions-item :label="t('common.plugin')">{{ displayJob.plugin_title }}</el-descriptions-item>
+          <el-descriptions-item :label="t('common.plugin')">
+            {{ formatPluginTitle(displayJob.plugin, displayJob.plugin_title, t) }}
+          </el-descriptions-item>
           <el-descriptions-item :label="t('jobDetails.source')">{{ displayJob.source || '--' }}</el-descriptions-item>
           <el-descriptions-item :label="t('common.hostname')">{{ displayJob.hostname }}</el-descriptions-item>
           <el-descriptions-item :label="t('home.pid')">{{ displayJob.pid || '--' }}</el-descriptions-item>
@@ -187,6 +189,7 @@ import {
   formatCategoryTitle,
   formatDateTime,
   formatDuration,
+  formatPluginTitle,
   safeInjectUntrustedHTML,
   stripAnsi,
 } from '../utils/format';

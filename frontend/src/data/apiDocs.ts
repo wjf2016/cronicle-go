@@ -30,7 +30,7 @@ export const API_GROUPS: Array<{ id: ApiEndpointDoc['group']; labelZh: string; l
   { id: 'events', labelZh: '事件与调度管理', labelEn: 'Events & Schedule' },
   { id: 'jobs', labelZh: '作业与日志', labelEn: 'Jobs & Logs' },
   { id: 'system', labelZh: '系统状态与鉴权', labelEn: 'System & Auth' },
-  { id: 'admin', labelZh: '分类 / 插件 / 用户 / 密钥管理', labelEn: 'Admin Resources' },
+  { id: 'admin', labelZh: '基础资源查询（分类 / 插件）', labelEn: 'Read-only Resources' },
 ];
 
 export const API_ENDPOINTS: ApiEndpointDoc[] = [
@@ -394,21 +394,6 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
 ...
 # End of log.`,
   },
-  {
-    id: 'delete-job',
-    group: 'jobs',
-    method: 'DELETE',
-    path: '/api/v1/jobs/{id}',
-    privilege: 'admin',
-    titleZh: '删除历史作业记录',
-    titleEn: 'Delete Job Record',
-    summaryZh: '删除指定的已完成历史作业记录及其日志文件。',
-    summaryEn: 'Delete a completed job record and its log file from storage.',
-    params: [{ name: 'id', in: 'path', type: 'string', required: true, descZh: '作业 ID', descEn: 'Job ID' }],
-    responseExample: `{
-  "code": 0
-}`,
-  },
 
   // --- System & Auth ---
   {
@@ -496,26 +481,6 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
 }`,
   },
   {
-    id: 'system-activity',
-    group: 'system',
-    method: 'GET',
-    path: '/api/v1/system/activity',
-    privilege: 'admin',
-    titleZh: '查询系统审计活动日志',
-    titleEn: 'List System Activity Log',
-    summaryZh: '分页查看包括 API 密钥与用户在内的一切后台操作审计记录。',
-    summaryEn: 'List paginated system audit log entries for all user and API key actions.',
-    params: [
-      { name: 'offset', in: 'query', type: 'integer', required: false, descZh: '偏移量（默认 0）', descEn: 'Offset (default 0)' },
-      { name: 'limit', in: 'query', type: 'integer', required: false, descZh: '每页条数（默认 50）', descEn: 'Page size (default 50)' },
-    ],
-    responseExample: `{
-  "code": 0,
-  "rows": [],
-  "total": 40
-}`,
-  },
-  {
     id: 'health',
     group: 'system',
     method: 'GET',
@@ -531,7 +496,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
 }`,
   },
 
-  // --- Admin Resources ---
+  // --- Read-only Resources ---
   {
     id: 'list-categories',
     group: 'admin',
@@ -548,33 +513,6 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
 }`,
   },
   {
-    id: 'manage-categories',
-    group: 'admin',
-    method: 'POST',
-    path: '/api/v1/categories',
-    privilege: 'admin',
-    titleZh: '新建 / 编辑 / 删除分类',
-    titleEn: 'Create / Update / Delete Category',
-    summaryZh: '管理员 API 密钥可通过 POST /api/v1/categories、PUT /api/v1/categories/{id}、DELETE /api/v1/categories/{id} 管理分类。',
-    summaryEn: 'Admin API keys can manage categories via POST /api/v1/categories, PUT/DELETE /api/v1/categories/{id}.',
-    params: [
-      { name: 'title', in: 'body', type: 'string', required: true, descZh: '分类标题（新建必填）', descEn: 'Category title (required on create)' },
-      { name: 'enabled', in: 'body', type: 'boolean', required: false, descZh: '是否启用', descEn: 'Enabled state' },
-      { name: 'max_children', in: 'body', type: 'integer', required: false, descZh: '最大并发数（0 为不限）', descEn: 'Max concurrency (0 = unlimited)' },
-    ],
-    requestBodyExample: `{
-  "title": "数据处理",
-  "description": "ETL 与汇总脚本",
-  "enabled": true,
-  "max_children": 5
-}`,
-    responseExample: `{
-  "code": 0,
-  "id": "cat001",
-  "category": { "id": "cat001", "title": "数据处理" }
-}`,
-  },
-  {
     id: 'list-plugins',
     group: 'admin',
     method: 'GET',
@@ -587,63 +525,6 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     responseExample: `{
   "code": 0,
   "rows": [{ "id": "shellplug", "title": "Shell Script", "enabled": true, "builtin": true }]
-}`,
-  },
-  {
-    id: 'manage-plugins',
-    group: 'admin',
-    method: 'POST',
-    path: '/api/v1/plugins',
-    privilege: 'admin',
-    titleZh: '新建 / 编辑 / 删除插件',
-    titleEn: 'Create / Update / Delete Plugin',
-    summaryZh: '管理员 API 密钥可通过 POST /api/v1/plugins、PUT /api/v1/plugins/{id}、DELETE /api/v1/plugins/{id} 管理自定义插件。',
-    summaryEn: 'Admin API keys can manage custom plugins via POST /api/v1/plugins and PUT/DELETE /api/v1/plugins/{id}.',
-    params: [
-      { name: 'title', in: 'body', type: 'string', required: true, descZh: '插件名称（新建必填）', descEn: 'Plugin title' },
-      { name: 'command', in: 'body', type: 'string', required: true, descZh: '可执行命令或脚本路径（新建必填）', descEn: 'Command or script path' },
-      { name: 'params', in: 'body', type: 'array', required: false, descZh: '插件参数定义数组', descEn: 'Parameter definition array' },
-    ],
-    requestBodyExample: `{
-  "title": "My Custom Script",
-  "enabled": true,
-  "command": "/opt/scripts/worker.js",
-  "params": []
-}`,
-    responseExample: `{
-  "code": 0,
-  "id": "p12345",
-  "plugin": { "id": "p12345", "title": "My Custom Script" }
-}`,
-  },
-  {
-    id: 'manage-users',
-    group: 'admin',
-    method: 'GET',
-    path: '/api/v1/users',
-    privilege: 'admin',
-    titleZh: '用户管理（列表 / 增删改）',
-    titleEn: 'Manage Users (CRUD)',
-    summaryZh: '管理员 API 密钥可调用 GET /api/v1/users、POST /api/v1/users、PUT/DELETE /api/v1/users/{username}。注：PUT/DELETE /api/v1/account 仅支持人类登录 Session，不可使用 API 密钥调用。',
-    summaryEn: 'Admin API keys can access GET/POST /api/v1/users and PUT/DELETE /api/v1/users/{username}. Note: /api/v1/account requires a user session and rejects API keys.',
-    responseExample: `{
-  "code": 0,
-  "rows": [{ "username": "admin", "email": "admin@localhost", "active": true }]
-}`,
-  },
-  {
-    id: 'manage-api-keys',
-    group: 'admin',
-    method: 'GET',
-    path: '/api/v1/api-keys',
-    privilege: 'admin',
-    titleZh: 'API 密钥管理（列表 / 增删改）',
-    titleEn: 'Manage API Keys (CRUD)',
-    summaryZh: '具备管理员权限的主体可调用 GET/POST /api/v1/api-keys 与 PUT/DELETE /api/v1/api-keys/{id} 管理 API 密钥。',
-    summaryEn: 'Admin principals can manage API keys via GET/POST /api/v1/api-keys and PUT/DELETE /api/v1/api-keys/{id}.',
-    responseExample: `{
-  "code": 0,
-  "rows": []
 }`,
   },
 ];

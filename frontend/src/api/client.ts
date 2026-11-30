@@ -87,6 +87,7 @@ export const api = {
   },
 
   async updateAccount(payload: {
+    username?: string;
     old_password: string;
     new_password?: string;
     full_name?: string;

@@ -724,7 +724,7 @@ func (s *Server) handleGetState(w http.ResponseWriter, _ *http.Request, _ *model
 
 func (s *Server) handleUpdateState(w http.ResponseWriter, r *http.Request, p *model.Principal, _ *model.Session) {
 	if !auth.HasPrivilege(p, "state_update") {
-		writeError(w, http.StatusForbidden, 403, "缺少切换调度器状态权限")
+		writeError(w, http.StatusForbidden, 403, "缺少启停全局调度器权限")
 		return
 	}
 	var req struct {

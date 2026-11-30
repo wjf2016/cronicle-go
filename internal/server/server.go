@@ -87,11 +87,11 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/v1/users/{username}", s.requireAdmin(s.handleUpdateUser))
 	mux.HandleFunc("DELETE /api/v1/users/{username}", s.requireAdmin(s.handleDeleteUser))
 
-	// API Keys
-	mux.HandleFunc("GET /api/v1/api-keys", s.requireAdmin(s.handleListAPIKeys))
-	mux.HandleFunc("POST /api/v1/api-keys", s.requireAdmin(s.handleCreateAPIKey))
-	mux.HandleFunc("PUT /api/v1/api-keys/{id}", s.requireAdmin(s.handleUpdateAPIKey))
-	mux.HandleFunc("DELETE /api/v1/api-keys/{id}", s.requireAdmin(s.handleDeleteAPIKey))
+	// API Keys（允许已登录用户管理自己的密钥，禁止通过 API 密钥自身管理）
+	mux.HandleFunc("GET /api/v1/api-keys", s.requireAuth(s.handleListAPIKeys))
+	mux.HandleFunc("POST /api/v1/api-keys", s.requireAuth(s.handleCreateAPIKey))
+	mux.HandleFunc("PUT /api/v1/api-keys/{id}", s.requireAuth(s.handleUpdateAPIKey))
+	mux.HandleFunc("DELETE /api/v1/api-keys/{id}", s.requireAuth(s.handleDeleteAPIKey))
 
 	// 分类管理
 	mux.HandleFunc("GET /api/v1/categories", s.requireAuth(s.handleListCategories))
@@ -189,6 +189,10 @@ func (s *Server) requireAuth(next authedHandler) http.HandlerFunc {
 
 func (s *Server) requireAdmin(next authedHandler) http.HandlerFunc {
 	return s.requireAuth(func(w http.ResponseWriter, r *http.Request, p *model.Principal, sess *model.Session) {
+		if p.IsAPIKey {
+			writeError(w, http.StatusForbidden, 403, "管理员操作仅支持管理员登录会话，不支持 API 密钥")
+			return
+		}
 		if !auth.IsAdmin(p) {
 			writeError(w, http.StatusForbidden, 403, "需要管理员权限")
 			return
