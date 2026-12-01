@@ -1,6 +1,8 @@
 import { SITE_CONFIG, TRANSLATIONS, WORKBENCH_EVENTS, WORKBENCH_KEYS } from './i18n.js';
 
 const STORAGE_KEY_LANG = 'cronicle_website_lang';
+const STORAGE_KEY_STARS = 'cronicle_github_stars_v1';
+const STARS_CACHE_TTL_MS = 5 * 60 * 1000;
 
 const state = {
   lang: detectInitialLang(),
@@ -58,6 +60,10 @@ function renderI18n() {
     repoPill.href = SITE_CONFIG.githubUrl;
     repoPill.target = '_blank';
     repoPill.rel = 'noopener noreferrer';
+    if (d.nav.starAria) {
+      repoPill.setAttribute('aria-label', d.nav.starAria);
+      repoPill.title = d.nav.starAria;
+    }
   }
 
   document.querySelectorAll('[data-lang-block]').forEach((el) => {
@@ -144,7 +150,10 @@ function renderI18n() {
       ul.appendChild(li);
     });
     panel.querySelector('.code-title').textContent = tabData.codeTitle;
-    panel.querySelector('pre code').textContent = tabData.code;
+    const tabCodeEl = panel.querySelector('pre code');
+    tabCodeEl.dataset.lang = tabData.lang || 'text';
+    tabCodeEl.dataset.rawCode = tabData.code;
+    tabCodeEl.textContent = tabData.code;
     const copyBtn = panel.querySelector('.code-copy-btn');
     if (copyBtn) copyBtn.textContent = d.plugins.copy;
   });
@@ -158,14 +167,25 @@ function renderI18n() {
     card.querySelector('.deploy-badge').textContent = cardData.badge;
     card.querySelector('p').textContent = cardData.desc;
     card.querySelector('.code-title').textContent = cardData.codeTitle;
-    card.querySelector('pre code').textContent = cardData.code;
+    const deployCodeEl = card.querySelector('pre code');
+    deployCodeEl.dataset.lang = cardData.lang || 'text';
+    deployCodeEl.dataset.rawCode = cardData.code;
+    deployCodeEl.textContent = cardData.code;
     const copyBtn = card.querySelector('.code-copy-btn');
     if (copyBtn) copyBtn.textContent = d.plugins.copy;
   });
 
+  // Sync copy buttons in docs page
+  document.querySelectorAll('.doc-block .code-copy-btn').forEach((btn) => {
+    btn.textContent = d.plugins.copy;
+  });
+
+  highlightAllCodeBlocks();
+
   renderFooterLinks('footer-links-docs', d.footer.linksDocs);
   renderFooterLinks('footer-links-arch', d.footer.linksArch);
   renderFooterLinks('footer-links-project', d.footer.linksProject);
+  renderFooterLinks('footer-links-opensource', d.footer.linksOpenSource);
 
   syncRotatorWord();
   syncPauseButton();
@@ -174,16 +194,75 @@ function renderI18n() {
 
 function renderFooterLinks(id, links) {
   const ul = document.getElementById(id);
-  if (!ul) return;
+  if (!ul || !Array.isArray(links)) return;
   ul.innerHTML = '';
   links.forEach((item) => {
     const li = document.createElement('li');
     const a = document.createElement('a');
     a.href = item.href;
     a.textContent = item.label;
+    if (item.external) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
     li.appendChild(a);
     ul.appendChild(li);
   });
+}
+
+function formatStarCount(count) {
+  if (typeof count !== 'number' || Number.isNaN(count) || count < 0) return '--';
+  if (count >= 1000) {
+    return `${(count / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+  }
+  return String(count);
+}
+
+async function initGitHubStars() {
+  const countEl = document.getElementById('gh-star-count');
+  if (!countEl || !SITE_CONFIG.githubRepo) return;
+
+  try {
+    const cachedRaw = sessionStorage.getItem(STORAGE_KEY_STARS);
+    if (cachedRaw) {
+      const cached = JSON.parse(cachedRaw);
+      if (
+        cached &&
+        typeof cached.count === 'number' &&
+        Date.now() - Number(cached.ts || 0) < STARS_CACHE_TTL_MS
+      ) {
+        countEl.textContent = formatStarCount(cached.count);
+        return;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 5000);
+    const resp = await fetch(`https://api.github.com/repos/${SITE_CONFIG.githubRepo}`, {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: controller.signal,
+    });
+    window.clearTimeout(timer);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (data && typeof data.stargazers_count === 'number') {
+      countEl.textContent = formatStarCount(data.stargazers_count);
+      try {
+        sessionStorage.setItem(
+          STORAGE_KEY_STARS,
+          JSON.stringify({ count: data.stargazers_count, ts: Date.now() })
+        );
+      } catch {
+        // ignore storage errors
+      }
+    }
+  } catch {
+    // offline or API blocked: keep graceful fallback
+  }
 }
 
 // --- Hero Word Rotator ---
@@ -525,6 +604,60 @@ function escapeHTML(str) {
     .replaceAll('>', '&gt;');
 }
 
+// --- Lightweight Zero-Dependency Syntax Highlighter ---
+
+const HIGHLIGHT_RULES = {
+  python: /(?<cmt>#[^\n]*)|(?<str>(?:[frbuFRBU]{0,2})(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))|(?<num>\b\d+(?:\.\d+)?\b)|(?<kw>\b(?:import|from|as|def|return|try|except|finally|raise|if|elif|else|for|while|in|is|not|and|or|with|pass|break|continue|class|True|False|None)\b)|(?<fn>\b[A-Za-z_]\w*(?=\s*\())/g,
+  javascript: /(?<cmt>\/\/[^\n]*|\/\*[\s\S]*?\*\/|#![^\n]*)|(?<str>`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<num>\b\d+(?:\.\d+)?\b)|(?<kw>\b(?:import|from|export|default|const|let|var|async|await|function|return|if|else|try|catch|finally|throw|new|true|false|null|undefined|of|in)\b)|(?<fn>\b[A-Za-z_$][\w$]*(?=\s*\())/g,
+  go: /(?<cmt>\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(?<var>`[^`]*`)|(?<str>"(?:\\.|[^"\\\n])*")|(?<num>\b\d+(?:\.\d+)?\b)|(?<kw>\b(?:package|import|func|var|const|type|struct|interface|map|chan|go|defer|return|if|else|for|range|switch|case|default|select|break|continue|string|int|int64|float64|byte|bool|any|error|nil|true|false)\b)|(?<fn>\b[A-Za-z_]\w*(?=\s*\())/g,
+  yaml: /(?<cmt>#[^\n]*)|(?<str>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<key>^[ \t]*[A-Za-z_][\w.-]*(?=:))|(?<num>\b(?:true|false|null|\d+(?:\.\d+)?)\b)/gm,
+  bash: /(?<cmt>#[^\n]*|^[ \t]*REM\b[^\n]*)|(?<var>%[A-Za-z_][\w]*%|\$\{?[A-Za-z_][\w]*\}?)|(?<str>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<key>\s--?[A-Za-z0-9-]+)|(?<kw>\b(?:echo|off|chcp|python3?|node|go|cd|npm|curl|run|build)\b|@echo\b)|(?<num>\b\d+(?:\.\d+)?%?\b)/gm,
+  batch: /(?<cmt>#[^\n]*|^[ \t]*REM\b[^\n]*)|(?<var>%[A-Za-z_][\w]*%|\$\{?[A-Za-z_][\w]*\}?)|(?<str>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<key>\s--?[A-Za-z0-9-]+)|(?<kw>\b(?:echo|off|chcp|python3?|node|go|cd|npm|curl|run|build)\b|@echo\b)|(?<num>\b\d+(?:\.\d+)?%?\b)/gm,
+  http: /(?<cmt>#[^\n]*)|(?<key>\b(?:GET|POST|PUT|DELETE|HEAD|PATCH)(?:\/(?:GET|POST|PUT|DELETE|HEAD|PATCH))*\b)|(?<str>\/(?:api|ws)[^\s]*)|(?<var>\([^)]*\))/g,
+  cli: /(?<key>\s--?[a-zA-Z0-9-]+)|(?<kw>\b(?:cronicle|version)\b)|(?<str>\([^)]*\))|(?<num>\b\d+\b)/g,
+};
+
+function highlightCode(raw, lang) {
+  const rule = HIGHLIGHT_RULES[lang];
+  if (!rule) return escapeHTML(raw);
+
+  const re = new RegExp(rule.source, rule.flags);
+  let out = '';
+  let lastIndex = 0;
+
+  for (const match of raw.matchAll(re)) {
+    const start = match.index;
+    if (start > lastIndex) {
+      out += escapeHTML(raw.slice(lastIndex, start));
+    }
+    const groups = match.groups || {};
+    let tokClass = '';
+    for (const [k, v] of Object.entries(groups)) {
+      if (v !== undefined) {
+        tokClass = `tok-${k}`;
+        break;
+      }
+    }
+    const text = escapeHTML(match[0]);
+    out += tokClass ? `<span class="${tokClass}">${text}</span>` : text;
+    lastIndex = start + match[0].length;
+  }
+
+  if (lastIndex < raw.length) {
+    out += escapeHTML(raw.slice(lastIndex));
+  }
+  return out;
+}
+
+function highlightAllCodeBlocks() {
+  document.querySelectorAll('.code-card pre code[data-lang]').forEach((codeEl) => {
+    const lang = codeEl.dataset.lang;
+    const raw = codeEl.dataset.rawCode !== undefined ? codeEl.dataset.rawCode : (codeEl.textContent || '');
+    codeEl.dataset.rawCode = raw;
+    codeEl.innerHTML = highlightCode(raw, lang);
+  });
+}
+
 // --- Accessible Tabs (selection follows focus + hidden="until-found" + beforematch) ---
 
 function initTabs() {
@@ -733,6 +866,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileNav();
   initCopyButtons();
   renderI18n();
+  initGitHubStars();
   initReveal();
   startRotator();
 });

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Cronicle Go 官方文档：CLI 参数、cronicle.yaml 配置、RESTful API 与 WebSocket 接口、架构决策记录（ADR）及领域词汇表。">
+  <meta name="description" content="Cronicle Go 官方文档：快速部署、CLI 参数、cronicle.yaml 全量配置、调度/链式/监控/RBAC 功能用法、自定义插件编写指南、REST API 与架构决策记录（ADR）。">
   <meta name="theme-color" content="#ffffff">
   <title>文档中心 — Cronicle Go</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
@@ -34,11 +34,23 @@
       </nav>
 
       <div class="nav-actions">
-        <a id="repo-pill-link" class="gh-pill" href="./docs.html#adr">
-          <svg class="star-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-          </svg>
-          <span class="gh-label" data-i18n="nav.star">源码</span>
+        <a
+          id="repo-pill-link"
+          class="gh-pill"
+          href="https://github.com/wjf2016/cronicle-go"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="在 GitHub 上为 wjf2016/cronicle-go 点赞 Star">
+          <span class="gh-pill-main">
+            <svg class="gh-mark" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+            </svg>
+            <svg class="star-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+            </svg>
+            <span class="gh-label" data-i18n="nav.star">Star</span>
+          </span>
+          <span id="gh-star-count" class="gh-count mono" aria-live="polite">--</span>
         </a>
         <button id="lang-switch-btn" class="lang-switch" type="button" lang="en" aria-label="Switch to English" data-i18n="nav.langSwitch">EN</button>
         <a class="button button-small button-primary" href="./index.html#deploy" data-i18n="nav.quickStart">快速开始</a>
@@ -58,16 +70,16 @@
       <a href="./index.html#plugins" data-i18n="nav.plugins">插件协议</a>
       <a href="./index.html#deploy" data-i18n="nav.deploy">部署构建</a>
       <a href="./docs.html" aria-current="page" data-i18n="nav.docs">文档</a>
-      <button id="mobile-lang-switch" type="button" style="text-align:left;padding:9px 10px;font-size:14px;font-weight:600;color:var(--accent)">English</button>
+      <button id="mobile-lang-switch" class="mobile-lang-btn" type="button">English</button>
     </nav>
   </header>
 
   <main id="main">
     <section class="frame-section">
-      <div class="frame-inner" style="padding-block: 44px 36px;">
+      <div class="frame-inner docs-hero-inner">
         <p class="section-eyebrow mono" data-i18n="docsPage.heroEyebrow">Documentation</p>
-        <h1 class="hero-title" style="font-size: clamp(28px, 3.6vw, 40px);" data-i18n="docsPage.heroTitle">Cronicle Go 使用与架构文档</h1>
-        <p class="section-sub" data-i18n="docsPage.heroSub">涵盖 CLI 参数、cronicle.yaml 配置、RESTful API / WebSocket 接口、架构决策记录（ADR）及领域词汇表。</p>
+        <h1 class="hero-title docs-hero-title" data-i18n="docsPage.heroTitle">Cronicle Go 使用、插件开发与架构文档</h1>
+        <p class="section-sub" data-i18n="docsPage.heroSub">涵盖快速部署、CLI 参数、cronicle.yaml 全量配置、调度/链式/监控/RBAC 用法、自定义插件编写协议、REST API 与架构决策。</p>
       </div>
     </section>
 
@@ -75,28 +87,88 @@
       <div class="frame-inner docs-layout">
         <aside class="docs-sidebar" aria-label="Documentation sections">
           <span class="docs-sidebar-title" data-i18n="docsPage.sidebarTitle">文档目录</span>
+
+          <span class="docs-sidebar-group" data-i18n="docsPage.groupGettingStarted">快速上手</span>
+          <a href="#quick-start" data-i18n="docsPage.navQuickStart">快速启动与初始化</a>
           <a href="#cli" data-i18n="docsPage.navCli">命令行参数</a>
           <a href="#config" data-i18n="docsPage.navConfig">配置文件说明</a>
+
+          <span class="docs-sidebar-group" data-i18n="docsPage.groupFeatures">核心功能用法</span>
+          <a href="#scheduling" data-i18n="docsPage.navScheduling">定时调度与队列</a>
+          <a href="#execution" data-i18n="docsPage.navExecution">分离作业与链式编排</a>
+          <a href="#monitoring" data-i18n="docsPage.navMonitoring">监控、日志与通知</a>
+          <a href="#security" data-i18n="docsPage.navSecurity">安全、RBAC 与密钥</a>
+
+          <span class="docs-sidebar-group" data-i18n="docsPage.groupPlugins">插件系统与开发</span>
+          <a href="#builtin-plugins" data-i18n="docsPage.navBuiltinPlugins">内置插件用法</a>
+          <a href="#plugin-dev" data-i18n="docsPage.navPluginDev">自定义插件编写指南</a>
+
+          <span class="docs-sidebar-group" data-i18n="docsPage.groupReference">接口、架构与开源</span>
           <a href="#api" data-i18n="docsPage.navApi">REST API 与 WS</a>
           <a href="#adr" data-i18n="docsPage.navAdr">架构决策 (ADR)</a>
+          <a href="#third-party" data-i18n="docsPage.navThirdParty">第三方依赖声明</a>
           <a href="#glossary" data-i18n="docsPage.navGlossary">领域词汇表</a>
         </aside>
 
         <div class="docs-content">
-          <!-- CLI -->
-          <section id="cli" class="doc-block">
-            <h2 data-i18n="docsPage.navCli">命令行参数</h2>
-            <p data-lang-block="zh-CN">首次启动若未检测到配置文件，将在可执行文件同级目录自动生成默认 <code>cronicle.yaml</code>，并初始化唯一管理员账号 <code>admin</code>（终端打印随机 12 位初始密码）。</p>
-            <p data-lang-block="en" hidden>When launched without a config file, Cronicle Go automatically writes a default <code>cronicle.yaml</code> next to the executable and initializes the sole <code>admin</code> account with a random 12-character password printed to the terminal.</p>
+          <!-- 1. Quick Start -->
+          <section id="quick-start" class="doc-block">
+            <h2 data-i18n="docsPage.navQuickStart">快速启动与初始化</h2>
+            <div data-lang-block="zh-CN">
+              <p>Cronicle Go 编译为单个无外部依赖的可执行文件（内嵌 Vue 3 SPA 与纯 Go WASM SQLite），复制即可直接启动。</p>
+              <ol class="doc-list">
+                <li><strong>首次启动初始化</strong>：若可执行文件同级目录没有配置文件，程序会自动生成默认 <code>cronicle.yaml</code>（使用相对路径 <code>data</code>、<code>logs</code>、<code>queue</code>），并初始化 <code>data/cronicle.db</code>、默认分类 <code>general</code> 与三大原生内置插件。</li>
+                <li><strong>获取初始管理员密码</strong>：系统首次初始化唯一管理员账号 <code>admin</code> 时，会生成 <strong>12 位随机密码</strong> 并打印到终端。建议登录后立即在「个人账户」或「管理后台」修改密码。</li>
+                <li><strong>访问控制台</strong>：默认监听 <code>http://127.0.0.1:3012</code>。Windows 下默认自动打开浏览器（可通过 <code>--no-open</code> 禁止），Linux 始终不自动打开浏览器。</li>
+                <li><strong>整目录无缝迁移</strong>：默认采用相对路径解析工作目录（生产模式相对于可执行文件所在目录）。停机后直接打包复制 <code>cronicle.yaml</code>、<code>data/</code>、<code>logs/</code> 与可执行文件到新服务器即可完成迁移。</li>
+              </ol>
+            </div>
+            <div data-lang-block="en" hidden>
+              <p>Cronicle Go compiles into a single self-contained binary with embedded Vue 3 assets and pure-Go WASM SQLite—copy and run directly.</p>
+              <ol class="doc-list">
+                <li><strong>First-Boot Initialization</strong>: When no config file exists beside the binary, Cronicle Go generates <code>cronicle.yaml</code> with portable relative paths (<code>data</code>, <code>logs</code>, <code>queue</code>), creates <code>data/cronicle.db</code>, and seeds the <code>general</code> category and three native plugins.</li>
+                <li><strong>Initial Admin Password</strong>: On first boot, the sole <code>admin</code> user is created with a <strong>randomly generated 12-character password</strong> printed to stdout. Change it after first sign-in.</li>
+                <li><strong>Web Console Access</strong>: Listens on <code>http://127.0.0.1:3012</code> by default. Windows opens the default browser automatically unless <code>--no-open</code> is passed; Linux never auto-opens.</li>
+                <li><strong>Portable Migration</strong>: Relative paths resolve against the executable directory in production, so migrating to another machine only requires copying the binary, <code>cronicle.yaml</code>, <code>data/</code>, and <code>logs/</code>.</li>
+              </ol>
+            </div>
             <div class="code-card">
               <div class="code-head">
-                <span class="code-title">cronicle --help</span>
+                <span class="code-head-meta">
+                  <span class="code-lang">Bash</span>
+                  <span class="code-title">Quick Launch &amp; Cross-Compile</span>
+                </span>
                 <button class="code-copy-btn" type="button">Copy</button>
               </div>
-              <pre><code>cronicle [flags]
+              <pre><code data-lang="bash"># Windows (PowerShell / CMD)
+.\cronicle.exe
+
+# Linux (listen on all interfaces + external base URL behind reverse proxy)
+./cronicle-linux-amd64 -l 0.0.0.0 -p 3012 --base-url https://cron.example.com
+
+# Cross-compile single binaries from source (outputs to dist/)
+.\build.ps1       # Windows PowerShell
+./build.sh        # Linux / macOS / Git Bash</code></pre>
+            </div>
+          </section>
+
+          <!-- 2. CLI -->
+          <section id="cli" class="doc-block">
+            <h2 data-i18n="docsPage.navCli">命令行参数</h2>
+            <p data-lang-block="zh-CN">命令行参数优先级高于配置文件，适用于容器化、systemd 托管、多实例端口隔离与调试排障场景。</p>
+            <p data-lang-block="en" hidden>CLI flags override values in <code>cronicle.yaml</code>, ideal for systemd services, containers, and quick debugging.</p>
+            <div class="code-card">
+              <div class="code-head">
+                <span class="code-head-meta">
+                  <span class="code-lang">CLI</span>
+                  <span class="code-title">cronicle --help</span>
+                </span>
+                <button class="code-copy-btn" type="button">Copy</button>
+              </div>
+              <pre><code data-lang="cli">cronicle [flags]
 cronicle version
 
-  -c, --config string     Config file path (.yaml / .yml / .json)
+  -c, --config string     Path to config file (.yaml / .yml / .json)
   -l, --listen string     Listen address (127.0.0.1 or 0.0.0.0 only)
   -p, --port int          HTTP/HTTPS port (default 3012)
   -d, --data-dir string   Data directory path
@@ -107,70 +179,643 @@ cronicle version
       --debug             Enable debug logging (debug_level=9)
   -v, --version           Print version information</code></pre>
             </div>
+            <div class="doc-callout" data-lang-block="zh-CN">
+              <strong>关于内置子命令 <code>__runner</code></strong>：当事件启用 Detached 分离模式时，调度引擎会以 <code>cronicle __runner</code> 自举启动独立进程组执行作业，该子命令仅供内部调用，无需手动执行。
+            </div>
+            <div class="doc-callout" data-lang-block="en" hidden>
+              <strong>Internal <code>__runner</code> Subcommand</strong>: When an event runs in Detached mode, the engine spawns <code>cronicle __runner</code> in an independent process group. This subcommand is managed internally by the scheduler.
+            </div>
           </section>
 
-          <!-- Config -->
+          <!-- 3. Config -->
           <section id="config" class="doc-block">
             <h2 data-i18n="docsPage.navConfig">配置文件说明</h2>
             <div data-lang-block="zh-CN">
-              <p>未指定 <code>-c/--config</code> 时按顺序查找 <code>cronicle.yaml</code> → <code>cronicle.yml</code> → <code>config.json</code>。<code>data_dir</code>、<code>db_path</code>、<code>log_dir</code>、<code>queue_dir</code> 均支持相对路径（生产模式相对于可执行文件目录解析，<code>dev</code> 模式相对于工作目录解析），便于整目录迁移。</p>
+              <p>未指定 <code>-c/--config</code> 时按顺序查找 <code>cronicle.yaml</code> → <code>cronicle.yml</code> → <code>config.json</code>。<code>data_dir</code>、<code>db_path</code>、<code>log_dir</code>、<code>queue_dir</code> 均支持相对路径（生产模式相对于可执行文件目录，<code>dev</code> 构建标签模式下相对于当前工作目录）。</p>
             </div>
             <div data-lang-block="en" hidden>
-              <p>When <code>-c/--config</code> is omitted, Cronicle Go searches <code>cronicle.yaml</code> → <code>cronicle.yml</code> → <code>config.json</code>. <code>data_dir</code>, <code>db_path</code>, <code>log_dir</code>, and <code>queue_dir</code> support relative paths (resolved relative to the executable directory in production, or working directory in <code>dev</code> mode) for portable deployment.</p>
+              <p>When <code>-c/--config</code> is omitted, Cronicle Go searches <code>cronicle.yaml</code> → <code>cronicle.yml</code> → <code>config.json</code>. <code>data_dir</code>, <code>db_path</code>, <code>log_dir</code>, and <code>queue_dir</code> accept relative paths (resolved against the executable directory in production, or CWD under the <code>dev</code> build tag).</p>
             </div>
-            <div>
+            <div class="doc-actions">
               <a class="button button-small button-outline" href="./cronicle.example.yaml" download data-i18n="docsPage.downloadCfg">下载 cronicle.example.yaml</a>
             </div>
-            <div class="code-card">
-              <div class="code-head">
-                <span class="code-title">cronicle.example.yaml (core fields)</span>
-                <button class="code-copy-btn" type="button">Copy</button>
-              </div>
-              <pre><code>listen_addr: 127.0.0.1
-http_port: 3012
-base_app_url: ""
-data_dir: data
-log_dir: logs
-queue_dir: queue
-secret_key: CHANGE_ME        # Replace with: openssl rand -hex 32
-scheduler_startup_grace: 3
-maintenance_time: "04:00"
-job_data_expire_days: 180
-job_memory_max: 1073741824   # 1 GB
-session_expire_days: 30
-max_failed_logins_per_hour: 10
-universal_web_hook: ""
-smtp:
-  enabled: false
-  hostname: localhost
-  port: 25
-  tls_mode: starttls         # none | starttls | tls</code></pre>
+            <div class="doc-table-wrap" data-lang-block="zh-CN">
+              <table class="doc-table">
+                <thead>
+                  <tr><th>配置项</th><th>默认值</th><th>说明</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>listen_addr</code> / <code>http_port</code></td><td><code>127.0.0.1</code> / <code>3012</code></td><td>监听网卡地址（仅允许 <code>127.0.0.1</code> 或 <code>0.0.0.0</code>）与服务端口。</td></tr>
+                  <tr><td><code>base_app_url</code></td><td><code>""</code></td><td>外部访问基地址（如 <code>https://cron.example.com</code>），用于生成邮件/Webhook 中的详情跳转链接。</td></tr>
+                  <tr><td><code>data_dir</code> / <code>db_path</code> / <code>log_dir</code> / <code>queue_dir</code></td><td><code>data</code> / <code>""</code> / <code>logs</code> / <code>queue</code></td><td>数据目录、自定义 SQLite 路径（默认 <code>&lt;data_dir&gt;/cronicle.db</code>）、作业日志目录与分离作业队列目录。</td></tr>
+                  <tr><td><code>secret_key</code></td><td><code>CHANGE_ME</code></td><td>Session 与 API Key 的 HMAC 签名密钥。留空或为 <code>CHANGE_ME</code> 时每次启动随机生成（会导致重启后会话失效），生产环境务必改为 <code>openssl rand -hex 32</code>。</td></tr>
+                  <tr><td><code>tls_enabled</code> / <code>tls_cert_file</code> / <code>tls_key_file</code></td><td><code>false</code> / <code>""</code> / <code>""</code></td><td>启用内置 HTTPS 服务；若需反向代理终止 TLS，保持 <code>false</code> 即可。</td></tr>
+                  <tr><td><code>max_jobs</code> / <code>track_manual_jobs</code></td><td><code>0</code> / <code>false</code></td><td>全局并发作业上限（<code>0</code> 表示不限制），以及手动触发作业是否计入全局限流与调度统计。</td></tr>
+                  <tr><td><code>job_memory_max</code> / <code>job_memory_sustain</code></td><td><code>1073741824</code> (1 GB) / <code>0</code></td><td>全局默认进程树 RSS 内存上限（字节）与持续超限判定秒数。</td></tr>
+                  <tr><td><code>job_cpu_max</code> / <code>job_cpu_sustain</code> / <code>job_log_max_size</code></td><td><code>0</code> / <code>0</code> / <code>0</code></td><td>全局默认 CPU 百分比上限、持续秒数与单作业日志文件大小上限（字节，<code>0</code> 不限制）。</td></tr>
+                  <tr><td><code>job_env</code></td><td><code>{}</code></td><td>注入给所有插件子进程的全局环境变量键值对。</td></tr>
+                  <tr><td><code>scheduler_startup_grace</code> / <code>maintenance_time</code></td><td><code>3</code> / <code>"04:00"</code></td><td>启动宽限秒数与每日自动清理过期作业日志/历史记录的时间（<code>HH:MM</code>，保留 <code>job_data_expire_days</code> 天）。</td></tr>
+                  <tr><td><code>session_expire_days</code> / <code>max_failed_logins_per_hour</code></td><td><code>30</code> / <code>10</code></td><td>登录会话有效期与单小时失败登录限流次数；<code>free_accounts</code> 与 <code>allow_password_recovery</code> 控制自助注册与找回开关。</td></tr>
+                  <tr><td><code>universal_web_hook</code> / <code>web_hook_text_templates</code></td><td><code>""</code> / 默认模板</td><td>全局 Webhook URL 与 <code>job_start</code>/<code>job_complete</code>/<code>job_failure</code>/<code>job_launch_failure</code> 文本模板，支持 <code>web_hook_custom_data</code> 与 <code>web_hook_config_keys</code>。</td></tr>
+                  <tr><td><code>smtp.*</code></td><td><code>enabled: false</code></td><td>邮件配置：<code>hostname</code>、<code>port</code>、<code>username</code>、<code>password</code>、<code>from</code>、<code>tls_mode</code>（<code>none</code>/<code>starttls</code>/<code>tls</code>）、<code>skip_cert_verify</code>、<code>max_emails_per_day</code>。</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="doc-table-wrap" data-lang-block="en" hidden>
+              <table class="doc-table">
+                <thead>
+                  <tr><th>Key</th><th>Default</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>listen_addr</code> / <code>http_port</code></td><td><code>127.0.0.1</code> / <code>3012</code></td><td>Bind IP (<code>127.0.0.1</code> or <code>0.0.0.0</code> only) and HTTP/HTTPS port.</td></tr>
+                  <tr><td><code>base_app_url</code></td><td><code>""</code></td><td>External base URL used to build <code>job_details_url</code> and <code>edit_event_url</code> in notifications.</td></tr>
+                  <tr><td><code>data_dir</code> / <code>db_path</code> / <code>log_dir</code> / <code>queue_dir</code></td><td><code>data</code> / <code>""</code> / <code>logs</code> / <code>queue</code></td><td>Data dir, optional custom SQLite path (defaults to <code>&lt;data_dir&gt;/cronicle.db</code>), job log dir, and detached queue dir.</td></tr>
+                  <tr><td><code>secret_key</code></td><td><code>CHANGE_ME</code></td><td>HMAC signing key for sessions and API keys. If empty or <code>CHANGE_ME</code>, a random key is generated per boot (invalidating sessions). Use <code>openssl rand -hex 32</code> in production.</td></tr>
+                  <tr><td><code>tls_enabled</code> / <code>tls_cert_file</code> / <code>tls_key_file</code></td><td><code>false</code> / <code>""</code> / <code>""</code></td><td>Enable direct HTTPS serving; keep <code>false</code> when terminating TLS at Nginx/Caddy.</td></tr>
+                  <tr><td><code>max_jobs</code> / <code>track_manual_jobs</code></td><td><code>0</code> / <code>false</code></td><td>Global concurrent job cap (<code>0</code> = unlimited) and whether manual runs count toward limits.</td></tr>
+                  <tr><td><code>job_memory_max</code> / <code>job_memory_sustain</code></td><td><code>1073741824</code> (1 GB) / <code>0</code></td><td>Default process-tree RSS memory limit (bytes) and sustain duration (seconds).</td></tr>
+                  <tr><td><code>job_cpu_max</code> / <code>job_cpu_sustain</code> / <code>job_log_max_size</code></td><td><code>0</code> / <code>0</code> / <code>0</code></td><td>Default CPU% limit, sustain seconds, and max log file size per job (bytes, <code>0</code> = unlimited).</td></tr>
+                  <tr><td><code>job_env</code></td><td><code>{}</code></td><td>Global key/value environment variables injected into every plugin subprocess.</td></tr>
+                  <tr><td><code>scheduler_startup_grace</code> / <code>maintenance_time</code></td><td><code>3</code> / <code>"04:00"</code></td><td>Startup grace seconds and daily maintenance time (<code>HH:MM</code>) to prune jobs older than <code>job_data_expire_days</code>.</td></tr>
+                  <tr><td><code>session_expire_days</code> / <code>max_failed_logins_per_hour</code></td><td><code>30</code> / <code>10</code></td><td>Session TTL and login rate limit per hour; <code>free_accounts</code> and <code>allow_password_recovery</code> toggle self-registration/recovery.</td></tr>
+                  <tr><td><code>universal_web_hook</code> / <code>web_hook_text_templates</code></td><td><code>""</code> / Built-in</td><td>Global webhook URL, templates (<code>job_start</code>, <code>job_complete</code>, <code>job_failure</code>, <code>job_launch_failure</code>), <code>web_hook_custom_data</code>, and <code>web_hook_config_keys</code>.</td></tr>
+                  <tr><td><code>smtp.*</code></td><td><code>enabled: false</code></td><td>SMTP mailer settings: <code>hostname</code>, <code>port</code>, <code>username</code>, <code>password</code>, <code>from</code>, <code>tls_mode</code> (<code>none</code>/<code>starttls</code>/<code>tls</code>), <code>skip_cert_verify</code>, <code>max_emails_per_day</code>.</td></tr>
+                </tbody>
+              </table>
             </div>
           </section>
 
-          <!-- API & WS -->
+          <!-- 4. Scheduling & Queues -->
+          <section id="scheduling" class="doc-block">
+            <h2 data-i18n="docsPage.navScheduling">定时调度与队列</h2>
+            <div data-lang-block="zh-CN">
+              <p>Cronicle Go 的调度循环按分钟推进每个已启用事件的游标（Cursor），并按事件配置的时区（如 <code>Asia/Shanghai</code>）匹配日历条件。</p>
+              <ul class="doc-list">
+                <li><strong>日历规则（Timing）</strong>：支持 <code>years</code>、<code>months</code>（1-12）、<code>days</code>（1-31）、<code>weekdays</code>（0-6，<code>0</code> 为周日）、<code>hours</code>（0-23）、<code>minutes</code>（0-59）。任意维度留空表示“不限制该维度”；空对象 <code>{}</code> 表示每分钟触发；<code>timing: null</code> 表示<strong>按需执行（On-Demand）</strong>，仅能手动、API 或 Chain Reaction 触发。</li>
+                <li><strong>Crontab 表达式导入</strong>：在事件编辑页或通过 <code>POST /api/v1/crontab/parse</code> 可直接导入标准 5 段式 Crontab（分 时 日 月 周），支持 <code>*</code>、<code>,</code>、<code>-</code>、<code>/</code> 步长、月份英文缩写（<code>jan..dec</code>）、星期英文缩写（<code>sun..sat</code>）及周日 <code>7→0</code> 归一化，同时支持快捷时间预设（如“今日 21:50”）。</li>
+                <li><strong>Catch Up（错过补跑）与 Time Machine</strong>：开启 <code>catch_up</code> 后，若服务停机或事件被禁用一段时间，恢复后引擎会按历史分钟游标顺序补跑错过的时间点；配合「Time Machine」可将任意事件的调度游标重置到指定历史时间戳重新回放。</li>
+                <li><strong>三级并发控制与 FIFO 队列</strong>：调度器启动作业前依次检查<strong>全局 <code>max_jobs</code></strong> → <strong>分类 <code>max_children</code></strong> → <strong>事件 <code>max_children</code></strong>。若达到并发上限且开启 <code>queue: true</code>，新触发的请求会写入 SQLite 持久化 <code>event_queue</code> 队列（受 <code>queue_max</code> 限制），待前序作业结束自动按 FIFO 出队，也可在界面或通过 <code>POST /api/v1/events/{id}/flush-queue</code> 手动清空队列。</li>
+              </ul>
+            </div>
+            <div data-lang-block="en" hidden>
+              <p>The scheduler advances a per-event minute cursor and evaluates calendar rules in each event's configured IANA timezone (e.g., <code>Asia/Shanghai</code>).</p>
+              <ul class="doc-list">
+                <li><strong>Calendar Timing Rules</strong>: Supports arrays for <code>years</code>, <code>months</code> (1–12), <code>days</code> (1–31), <code>weekdays</code> (0–6, <code>0</code>=Sunday), <code>hours</code> (0–23), and <code>minutes</code> (0–59). An empty array means wildcard; <code>{}</code> runs every minute; <code>timing: null</code> marks an <strong>On-Demand</strong> event (manual, API, or chained triggers only).</li>
+                <li><strong>5-Field Crontab Import</strong>: Parse standard 5-field expressions in the UI or via <code>POST /api/v1/crontab/parse</code>, supporting <code>*</code>, <code>,</code>, <code>-</code>, <code>/</code> steps, month aliases (<code>jan..dec</code>), weekday aliases (<code>sun..sat</code>), and <code>7→0</code> Sunday normalization, plus quick presets.</li>
+                <li><strong>Catch Up &amp; Time Machine</strong>: When <code>catch_up</code> is enabled, missed schedule minutes during downtime are backfilled sequentially on recovery. Time Machine lets you reset an event's cursor to any custom timestamp.</li>
+                <li><strong>3-Tier Concurrency &amp; Persistent FIFO Queue</strong>: Before launching a job, the engine checks global <code>max_jobs</code>, category <code>max_children</code>, and event <code>max_children</code>. When busy and <code>queue: true</code> is set, triggers are persisted to SQLite <code>event_queue</code> (bounded by <code>queue_max</code>) and drained FIFO, or cleared via <code>POST /api/v1/events/{id}/flush-queue</code>.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- 5. Detached, Retries & Chains -->
+          <section id="execution" class="doc-block">
+            <h2 data-i18n="docsPage.navExecution">分离作业与链式编排</h2>
+            <div data-lang-block="zh-CN">
+              <ul class="doc-list">
+                <li><strong>Detached 分离作业模式</strong>：开启事件 <code>detached: true</code> 后，作业由自举子命令 <code>cronicle __runner</code> 在独立进程组（Windows <code>CREATE_NEW_PROCESS_GROUP</code> / Unix <code>Setpgid</code>）中执行。主调度服务重启或升级时不会中断正在运行的分离作业；主服务重新启动后会自动扫描恢复接管其进度与完成状态归档。</li>
+                <li><strong>自动重试（Retries &amp; Retry Delay）</strong>：当作业非零退出且非人工中止时，若配置了 <code>retries &gt; 0</code>，引擎会按 <code>retry_delay</code> 秒延迟后自动重新拉起同一作业（日志追加同一作业文件，不额外产生孤立失败记录）。</li>
+                <li><strong>Chain Reaction 链式编排</strong>：事件可配置成功下游（<code>chain</code>）与失败下游（<code>chain_error</code>），插件运行时也可通过 stdout JSON 动态覆盖下游事件 ID。上游作业结束后，系统会将 <code>chain_code</code>、<code>chain_description</code>、<code>chain_data</code> 与 <code>chain_params</code> 传递给下游作业（详见插件协议与 HTTP 占位符）。</li>
+                <li><strong>事件复制与未保存临时覆盖运行</strong>：支持一键复制现有事件；在事件编辑页点击“运行”，可使用当前尚未保存的表单配置临时覆盖执行一次并直达作业详情页，适合调试新参数而不污染线上调度配置。</li>
+              </ul>
+            </div>
+            <div data-lang-block="en" hidden>
+              <ul class="doc-list">
+                <li><strong>Detached Mode (<code>cronicle __runner</code>)</strong>: Enabling <code>detached: true</code> launches the job in an isolated process group via <code>cronicle __runner</code>. Long-running jobs survive main server restarts and are automatically re-attached when the server comes back up.</li>
+                <li><strong>Automatic Retries</strong>: Non-aborted failures with <code>retries &gt; 0</code> are rescheduled after <code>retry_delay</code> seconds, appending retry output to the same job log.</li>
+                <li><strong>Chain Reaction Workflows</strong>: Configure downstream events for success (<code>chain</code>) and failure (<code>chain_error</code>), or override them dynamically via plugin stdout JSON. Upstream <code>chain_code</code>, <code>chain_description</code>, <code>chain_data</code>, and <code>chain_params</code> flow automatically into the downstream job.</li>
+                <li><strong>Event Duplication &amp; Unsaved Run Overrides</strong>: Duplicate any event in one click, or run an event immediately from the edit form with unsaved parameter overrides for safe testing.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- 6. Monitoring, Logs & Notifications -->
+          <section id="monitoring" class="doc-block">
+            <h2 data-i18n="docsPage.navMonitoring">监控、日志与通知</h2>
+            <div data-lang-block="zh-CN">
+              <ul class="doc-list">
+                <li><strong>进程树资源守卫（gopsutil）</strong>：引擎每秒采样整个子进程树（包含孙进程）的 CPU 占比与 RSS 内存占用。当超出事件或默认配置的 <code>cpu_limit</code> / <code>memory_limit</code> 且持续达到 <code>cpu_sustain</code> / <code>memory_sustain</code> 秒，或作业总超时（<code>timeout</code>）、日志体积超过 <code>log_max_size</code> 时，会自动终止整个进程组并记录清晰的中止原因。</li>
+                <li><strong>实时日志与性能图表</strong>：通过原生 WebSocket（<code>/ws</code>）毫秒级推送作业进度与控制台输出流；自动剥离终端 ANSI 颜色/光标转义序列（<code>StripANSI</code>）与 Windows GB18030 转码；支持一键复制日志、HMAC 签名令牌直链下载原始日志，以及基于 ECharts 6 的单作业耗时分解与历史 CPU/内存趋势图表。</li>
+                <li><strong>Webhook 通知规范</strong>：支持事件级、分类级及全局 <code>universal_web_hook</code>。与原版 Cronicle 保持严格语义一致——作业失败时 JSON 载荷中的 <code>action</code> 字段仍为 <code>"job_complete"</code>，但文本渲染会自动选择 <code>job_failure</code> 模板；若对应模板为空字符串则跳过发送。Payload 自动附带 <code>text</code>、<code>content</code>、<code>message</code>、<code>base_app_url</code>、<code>job_details_url</code> 与 <code>edit_event_url</code>，兼容企业微信、飞书、钉钉、Slack 等机器人。</li>
+                <li><strong>现代 SMTP 邮件通知</strong>：支持 <code>none</code>（明文）、<code>starttls</code> 与隐式 <code>tls</code>（465 端口），支持 <code>skip_cert_verify</code> 自签证书与每日发信上限 <code>max_emails_per_day</code>；手动中止默认不发失败告警邮件（可通过 <code>email_on_manual_abort: true</code> 开启）。</li>
+              </ul>
+            </div>
+            <div data-lang-block="en" hidden>
+              <ul class="doc-list">
+                <li><strong>Process-Tree Resource Guard</strong>: Samples CPU% and RSS memory across the entire child process tree every second via <code>gopsutil/v4</code>. Exceeding <code>cpu_limit</code> / <code>memory_limit</code> for <code>cpu_sustain</code> / <code>memory_sustain</code> seconds—or hitting <code>timeout</code> or <code>log_max_size</code>—cleanly terminates the whole process group.</li>
+                <li><strong>Live Logs &amp; ECharts Telemetry</strong>: Streams ANSI-stripped, UTF-8/GB18030-decoded logs over native WebSocket (<code>/ws</code>), supports one-click log copy and HMAC-signed log downloads, and plots ECharts performance breakdowns and resource trends.</li>
+                <li><strong>Webhook Semantics</strong>: Supports per-event, per-category, and global <code>universal_web_hook</code> endpoints. Matches original Cronicle semantics: failed jobs keep <code>"action": "job_complete"</code> while rendering the <code>job_failure</code> template, and payloads include <code>text</code>, <code>content</code>, <code>message</code>, <code>job_details_url</code>, and <code>edit_event_url</code>.</li>
+                <li><strong>Modern SMTP Mailer</strong>: Supports <code>none</code>, <code>starttls</code>, and implicit <code>tls</code> (port 465), optional <code>skip_cert_verify</code>, and <code>max_emails_per_day</code> quota.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- 7. Security, RBAC & API Keys -->
+          <section id="security" class="doc-block">
+            <h2 data-i18n="docsPage.navSecurity">安全、RBAC 与密钥</h2>
+            <div data-lang-block="zh-CN">
+              <ul class="doc-list">
+                <li><strong>单管理员强约束隔离</strong>：系统严格保证全局只存在一个管理员账号——禁止新建或提权第二个管理员，且唯一管理员不允许被停用、降权、删除或自行注销。</li>
+                <li><strong>细粒度 RBAC 权限</strong>：普通用户可配置 <code>create_events</code>、<code>edit_events</code>、<code>delete_events</code>、<code>run_events</code>、<code>abort_events</code>、<code>state_update</code> 等功能权限，以及分类级别隔离权限（<code>cat_limit</code> 开关 + <code>cat_&lt;id&gt;</code> 白名单）。</li>
+                <li><strong>个人 API 密钥管理</strong>：普通已登录用户可在「个人账户」自主创建、启停、编辑与删除自己的 API Key（支持掩码切换与一键复制）。<strong>安全硬边界</strong>：API Key 永远不能拥有 <code>admin</code> 权限、无法调用用户/分类/插件/审计等管理员接口、也无法通过 API Key 管理 API Key 本身；每次请求时其生效权限都会实时与所属用户的当前状态和权限取交集。</li>
+              </ul>
+            </div>
+            <div data-lang-block="en" hidden>
+              <ul class="doc-list">
+                <li><strong>Single-Admin Isolation</strong>: Enforces exactly one administrator account across the entire system—blocks creating or promoting a second admin, and protects the sole admin from deactivation, demotion, or deletion.</li>
+                <li><strong>Fine-Grained RBAC</strong>: Assign non-admin users granular flags (<code>create_events</code>, <code>edit_events</code>, <code>delete_events</code>, <code>run_events</code>, <code>abort_events</code>, <code>state_update</code>) and category scoping (<code>cat_limit</code> + <code>cat_&lt;id&gt;</code>).</li>
+                <li><strong>Scoped Personal API Keys</strong>: Users manage their own API keys in <strong>My Account</strong>. API keys can never hold <code>admin</code> privilege, cannot manage keys or call admin endpoints, and are intersected in real time with the owner's active status and privileges.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- 8. Built-in Plugins -->
+          <section id="builtin-plugins" class="doc-block">
+            <h2 data-i18n="docsPage.navBuiltinPlugins">内置插件用法</h2>
+            <div data-lang-block="zh-CN">
+              <p>Cronicle Go 使用 Go 原生重写了三大内置插件，系统启动时自动注册且受只读保护（Web UI 与 API 均禁止修改或删除）。</p>
+              <h3 class="doc-subhead">1. Shell Script（<code>shellplug</code> / <code>builtin:shell</code>）</h3>
+              <ul class="doc-list">
+                <li><strong>跨平台解释器选择（<code>interpreter</code>）</strong>：支持 <code>auto</code>、<code>cmd</code>、<code>powershell</code>、<code>bash</code>、<code>sh</code>。Windows 下 <code>auto</code> 默认使用 <code>cmd.exe</code>（自动生成临时 <code>.bat</code> 并注入 <code>chcp 65001 &gt;nul</code> 与 CRLF 换行）；若脚本首行含 <code>#!...bash</code> 或 <code>#!...sh</code> 则自动切换对应解释器；选择 <code>powershell</code> 时自动设置控制台 UTF-8 输出编码。</li>
+                <li><strong>环境变量与进度</strong>：自动注入 <code>CRONICLE=1.0</code>、<code>JOB_ID</code>、<code>JOB_NOW</code>、<code>JOB_LOG_FILE</code>、<code>EVENT_ID</code>、<code>EVENT_TITLE</code> 及全部 <code>JOB_PARAM_*</code>；脚本中单独打印一行百分比（如 <code>50%</code>）即可实时更新作业进度条。</li>
+                <li><strong>增强选项</strong>：勾选 <code>annotate</code> 可为每行日志自动加上 <code>[YYYY-MM-DD HH:MM:SS]</code> 时间戳；勾选 <code>json</code> 后，单行合法 JSON（<code>{...}</code>）会按插件协议解析为进度/报告/链式更新。</li>
+              </ul>
+              <h3 class="doc-subhead">2. HTTP Request（<code>urlplug</code> / <code>builtin:url</code>）</h3>
+              <ul class="doc-list">
+                <li><strong>请求配置</strong>：支持 <code>GET</code>、<code>HEAD</code>、<code>POST</code>、<code>PUT</code>、<code>DELETE</code>，可配请求头（每行 <code>Key: Value</code>）、请求体（<code>data</code>）、连接超时（<code>connect_timeout</code>，默认 10s）、请求超时（<code>timeout</code>，默认 30s）、跟随重定向（<code>follow</code>）与跳过 TLS 校验（<code>ssl_cert_bypass</code>）。</li>
+                <li><strong>占位符变量</strong>：URL、Headers 与 Body 均支持替换 <code>[id]</code>、<code>[event]</code>、<code>[event_title]</code>、<code>[hostname]</code>、<code>[now]</code>、<code>[chain_code]</code>、<code>[chain_description]</code> 及 <code>[chain_data/字段名]</code>。</li>
+                <li><strong>响应断言</strong>：HTTP 状态码需在 <code>200–399</code> 之间；可额外配置正则表达式 <code>error_match</code>（命中则失败）与 <code>success_match</code>（未命中则失败）。</li>
+              </ul>
+              <h3 class="doc-subhead">3. Test Plugin（<code>testplug</code> / <code>builtin:test</code>）</h3>
+              <ul class="doc-list">
+                <li>用于验证调度链路、进度条与报告渲染。参数包括 <code>duration</code>（支持固定秒数如 <code>5</code> 或随机区间如 <code>3-8</code>）、<code>progress</code>（上报模拟进度）、<code>burn</code>（分配并读写 32MB 内存模拟负载）与 <code>action</code>（模拟 <code>Success</code> / <code>Failure</code> / <code>Crash</code> 结果），并生成 Perf、Table 与 HTML 示例报告。</li>
+              </ul>
+            </div>
+            <div data-lang-block="en" hidden>
+              <p>Cronicle Go ships three native Go built-in plugins registered at startup and protected as read-only via both UI and API.</p>
+              <h3 class="doc-subhead">1. Shell Script (<code>shellplug</code> / <code>builtin:shell</code>)</h3>
+              <ul class="doc-list">
+                <li><strong>Interpreter Selection (<code>interpreter</code>)</strong>: Supports <code>auto</code>, <code>cmd</code>, <code>powershell</code>, <code>bash</code>, and <code>sh</code>. On Windows, <code>auto</code> defaults to <code>cmd.exe</code> (injecting <code>chcp 65001 &gt;nul</code>) unless a <code>#!</code> shebang selects <code>sh</code>/<code>bash</code>; PowerShell enforces UTF-8 console encoding automatically.</li>
+                <li><strong>Variables &amp; Progress</strong>: Injects <code>CRONICLE=1.0</code>, <code>JOB_ID</code>, <code>JOB_NOW</code>, <code>JOB_LOG_FILE</code>, <code>EVENT_ID</code>, <code>EVENT_TITLE</code>, and <code>JOB_PARAM_*</code>. Printing a standalone percentage line like <code>50%</code> updates job progress live.</li>
+                <li><strong>Options</strong>: Enable <code>annotate</code> to prepend timestamps to every log line, or <code>json</code> to interpret single-line JSON updates on stdout.</li>
+              </ul>
+              <h3 class="doc-subhead">2. HTTP Request (<code>urlplug</code> / <code>builtin:url</code>)</h3>
+              <ul class="doc-list">
+                <li><strong>Parameters</strong>: Supports <code>GET</code>, <code>HEAD</code>, <code>POST</code>, <code>PUT</code>, <code>DELETE</code>, multiline <code>headers</code>, request <code>data</code>, <code>connect_timeout</code> (default 10s), <code>timeout</code> (default 30s), <code>follow</code> redirects, and <code>ssl_cert_bypass</code>.</li>
+                <li><strong>Placeholders</strong>: Substitutes <code>[id]</code>, <code>[event]</code>, <code>[event_title]</code>, <code>[hostname]</code>, <code>[now]</code>, <code>[chain_code]</code>, <code>[chain_description]</code>, and <code>[chain_data/key]</code> in URL, headers, and body.</li>
+                <li><strong>Assertions</strong>: Requires HTTP status <code>200–399</code> plus optional regex checks <code>error_match</code> and <code>success_match</code>.</li>
+              </ul>
+              <h3 class="doc-subhead">3. Test Plugin (<code>testplug</code> / <code>builtin:test</code>)</h3>
+              <ul class="doc-list">
+                <li>Simulates configurable runtime (<code>duration</code> like <code>5</code> or <code>3-8</code>), live <code>progress</code>, 32 MB memory <code>burn</code>, and <code>Success</code> / <code>Failure</code> / <code>Crash</code> outcomes while emitting sample Perf, Table, and HTML reports.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- 9. Writing Custom Plugins -->
+          <section id="plugin-dev" class="doc-block">
+            <h2 data-i18n="docsPage.navPluginDev">自定义插件编写指南</h2>
+            <div data-lang-block="zh-CN">
+              <p>Cronicle Go 的外部插件协议与原版 <code>pixl-json-stream</code> 语义兼容：<strong>调度器通过 <code>stdin</code> 传入一行完整 Job JSON，插件通过 <code>stdout</code> 逐行输出普通日志或控制指令 JSON</strong>。任何可读写标准输入输出的语言（Python、Node.js、Go、Rust、Bash、PowerShell 等）均可编写插件。</p>
+
+              <h3 class="doc-subhead">第一步：在管理后台注册插件与命令解析规则</h3>
+              <p>前往 <strong>管理后台 → 插件 → 新增插件</strong>，填写标题、可执行命令（<code>command</code>）、可选工作目录（<code>cwd</code>）与参数定义（<code>params</code>）。</p>
+              <ul class="doc-list">
+                <li><strong>智能命令解析</strong>：<code>command</code> 可以填写完整命令（如 <code>python3 /opt/plugins/sync.py --mode fast</code>），也可以<strong>直接填写脚本路径</strong>（如 <code>D:\scripts\etl.py</code> 或含空格路径）。调度器按以下顺序自动解析执行器：
+                  <br>① Windows 原生扩展名：<code>.exe</code>/<code>.com</code> 直接运行，<code>.bat</code>/<code>.cmd</code> 自动包裹 <code>cmd /c</code>，<code>.ps1</code> 自动包裹 <code>powershell -NoProfile -ExecutionPolicy Bypass -File</code>；
+                  <br>② Linux/Unix 已赋予可执行权限（<code>chmod +x</code>）的文件直接运行；
+                  <br>③ 读取文件首行 Shebang（<code>#!/usr/bin/env python3</code> 等），自动解析解释器（Windows 下若无 <code>python3</code> 会自动回退查找 <code>python</code>）；
+                  <br>④ 扩展名兜底映射：<code>.py</code> → <code>python3/python</code>、<code>.js/.mjs/.cjs</code> → <code>node</code>、<code>.sh</code> → <code>bash</code>、<code>.rb</code> → <code>ruby</code>、<code>.pl</code> → <code>perl</code>、<code>.php</code> → <code>php</code>。</li>
+              </ul>
+              <div class="doc-callout doc-callout-warn">
+                <strong>安全限制</strong>：为防止命令注入，<code>command</code> 字段支持单双引号传参，但<strong>严禁包含 Shell 管道与重定向字符（<code>|</code>、<code>&gt;</code>、<code>&lt;</code>、<code>;</code>、<code>&amp;</code>）</strong>；若需要复杂 Shell 管道组合，请使用内置 <code>Shell Script</code> 插件或将逻辑封装到脚本文件中再调用。
+              </div>
+
+              <h3 class="doc-subhead">第二步：定义插件参数表单（<code>params</code>）</h3>
+              <p>每个插件可配置多个参数字段，在创建/编辑事件时自动渲染为图形化表单控件，并透传给插件：</p>
+              <div class="doc-table-wrap">
+                <table class="doc-table">
+                  <thead><tr><th>参数类型 (<code>type</code>)</th><th>控件表现</th><th>常用附加字段</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>text</code></td><td>单行文本输入框</td><td><code>value</code>（默认值）、<code>size</code>（宽度 1–40）</td></tr>
+                    <tr><td><code>textarea</code></td><td>多行文本域（如 SQL、脚本、JSON 模板）</td><td><code>value</code>（默认文本）、<code>rows</code>（行数 1–50）</td></tr>
+                    <tr><td><code>checkbox</code></td><td>勾选开关（值一般为 <code>0</code> / <code>1</code> 或布尔值）</td><td><code>value</code>（默认 <code>0</code> 未选中 / <code>1</code> 选中）</td></tr>
+                    <tr><td><code>select</code></td><td>下拉单选框</td><td><code>items</code>（选项数组，后台表单用逗号分隔填写）、<code>value</code>（默认选中项）</td></tr>
+                    <tr><td><code>hidden</code></td><td>不在事件表单展示的隐藏固定参数</td><td><code>value</code>（固定传入值）</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <h3 class="doc-subhead">第三步：读取输入（<code>stdin</code> Job JSON 与环境变量）</h3>
+              <p>插件启动后，引擎会立即向子进程的 <code>stdin</code> 写入<strong>单行完整的 Job JSON 并关闭 stdin</strong>，同时自动注入环境变量：</p>
+              <ul class="doc-list">
+                <li><strong>核心环境变量</strong>：<code>CRONICLE=1.0</code>、<code>JOB_ID</code>、<code>JOB_NOW</code>（调度 Unix 秒时间戳）、<code>JOB_LOG_FILE</code>、<code>EVENT_ID</code>、<code>EVENT_TITLE</code>，以及将 <code>params</code> 中每个键转换为大写的 <code>JOB_PARAM_&lt;KEY&gt;</code>（空格自动替换为下划线）。</li>
+                <li><strong><code>stdin</code> JSON 常用字段</strong>：<code>id</code>、<code>event</code>、<code>event_title</code>、<code>category</code>、<code>plugin</code>、<code>cwd</code>、<code>now</code>、<code>hostname</code>、<code>params</code>（事件填写的参数对象）、<code>chain_data</code>（上游传递的任意结构化数据）、<code>chain_params</code>（上游覆盖的参数）、<code>chain_code</code>、<code>chain_description</code>。</li>
+              </ul>
+
+              <h3 class="doc-subhead">第四步：输出协议（<code>stdout</code> JSON Lines 与退出判定）</h3>
+              <p>调度器逐行读取插件的 <code>stdout</code>（自动 UTF-8 / GB18030 转码）：</p>
+              <ul class="doc-list">
+                <li><strong>普通日志</strong>：任何非 <code>{...}</code> 单行 JSON 的 <code>stdout</code> 与全部 <code>stderr</code> 内容，均自动剥离 ANSI 控制符并实时写入作业日志流与 <code>logs/jobs/&lt;id&gt;.log</code>。</li>
+                <li><strong>JSON Lines 控制消息</strong>：当某行去除首尾空白后以 <code>{</code> 开头且以 <code>}</code> 结尾，并成功解析为 JSON 对象时，不会打印到普通日志，而是触发以下实时状态更新（<strong>请务必在每次 <code>print</code> 后 flush 输出缓冲区</strong>）：</li>
+              </ul>
+              <div class="doc-table-wrap">
+                <table class="doc-table">
+                  <thead><tr><th>JSON 字段</th><th>类型</th><th>作用说明</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>progress</code></td><td><code>number</code> (<code>0.0 ~ 1.0</code>)</td><td>实时更新网页上的作业进度条（如 <code>0.45</code> 表示 45%）。</td></tr>
+                    <tr><td><code>complete</code></td><td><code>1</code> 或 <code>true</code></td><td>标记插件完成态（通常与 <code>code</code> / <code>description</code> 一起输出）。</td></tr>
+                    <tr><td><code>code</code></td><td><code>int</code></td><td>结果状态码：<code>0</code> 表示成功，非 <code>0</code> 表示失败。<strong>若插件输出过带 <code>code</code> 的 JSON，则以最后一个 JSON <code>code</code> 为最终作业状态码</strong>；否则回退使用进程退出码（Exit Code）。</td></tr>
+                    <tr><td><code>description</code></td><td><code>string</code></td><td>结果摘要或失败原因说明（在历史列表与告警通知中展示）。</td></tr>
+                    <tr><td><code>perf</code></td><td><code>object</code></td><td>性能指标对象（如 <code>{"total": 3.2, "db": 1.1, "api": 1.8}</code>），作业详情页自动绘制 ECharts 性能分布图。</td></tr>
+                    <tr><td><code>table</code></td><td><code>object</code></td><td>结构化数据表：<code>{"title": "...", "header": ["列1","列2"], "rows": [[...]], "caption": "..."}</code>。</td></tr>
+                    <tr><td><code>html</code></td><td><code>object</code></td><td>自定义 HTML 报告：<code>{"title": "...", "content": "&lt;p&gt;...&lt;/p&gt;", "caption": "..."}</code>。</td></tr>
+                    <tr><td><code>chain</code> / <code>chain_error</code></td><td><code>string</code></td><td>运行时动态指定成功或失败后要触发的下游事件 ID（覆盖事件静态配置）。</td></tr>
+                    <tr><td><code>chain_data</code> / <code>chain_params</code></td><td><code>object</code></td><td>向下游 Chain Reaction 事件传递上下文数据或参数覆盖。</td></tr>
+                    <tr><td><code>notify_success</code> / <code>notify_fail</code></td><td><code>string</code></td><td>运行时动态覆盖成功或失败的通知接收邮箱。</td></tr>
+                    <tr><td><code>label</code></td><td><code>string</code></td><td>为该次作业附加自定义徽标文本，在历史列表中高亮展示。</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <h3 class="doc-subhead">第五步：多语言完整插件示例</h3>
+              <div class="code-stack">
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="code-head-meta">
+                      <span class="code-lang">Python</span>
+                      <span class="code-title">Python 3 完整插件示例 (sync_orders.py)</span>
+                    </span>
+                    <button class="code-copy-btn" type="button">Copy</button>
+                  </div>
+                  <pre><code data-lang="python">#!/usr/bin/env python3
+import json
+import sys
+import time
+
+
+def emit(payload: dict):
+    print(json.dumps(payload, ensure_ascii=False), flush=True)
+
+
+def main():
+    # 1. 从 stdin 读取完整 Job JSON（单行）
+    raw = sys.stdin.readline()
+    job = json.loads(raw) if raw.strip() else {}
+    params = job.get("params", {})
+    chain_data = job.get("chain_data", {})
+
+    env = params.get("env", "prod")
+    dry_run = bool(int(params.get("dry_run", 0))) if str(params.get("dry_run", "")).isdigit() else bool(params.get("dry_run"))
+    print(f"[INFO] Start sync job={job.get('id')} env={env} dry_run={dry_run} prev_batch={chain_data.get('batch_id')}", flush=True)
+
+    start = time.time()
+    try:
+        # 2. 模拟分步处理并实时上报进度
+        for step, ratio in [("fetch", 0.35), ("transform", 0.70), ("commit", 1.0)]:
+            time.sleep(0.3)
+            print(f"[INFO] Stage {step} done", flush=True)
+            emit({"progress": ratio})
+
+        elapsed = round(time.time() - start, 3)
+
+        # 3. 上报性能耗时、表格/HTML 报告与下游链式数据
+        emit({
+            "complete": 1,
+            "code": 0,
+            "description": f"Synced 1280 orders to {env}",
+            "label": env.upper(),
+            "perf": {"total": elapsed, "fetch": 0.3, "transform": 0.3, "commit": 0.3},
+            "table": {
+                "title": "Sync Summary",
+                "header": ["Target", "Inserted", "Updated", "Skipped"],
+                "rows": [[env, 420, 860, 12]],
+                "caption": "Generated by sync_orders.py"
+            },
+            "html": {
+                "title": "Execution Note",
+                "content": f"&lt;p&gt;Batch &lt;strong&gt;{job.get('id')}&lt;/strong&gt; finished cleanly.&lt;/p&gt;"
+            },
+            "chain_data": {"batch_id": job.get("id"), "rows": 1280}
+        })
+    except Exception as exc:
+        emit({"complete": 1, "code": 1, "description": f"Sync failed: {exc}"})
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+                </div>
+
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="code-head-meta">
+                      <span class="code-lang">JavaScript</span>
+                      <span class="code-title">Node.js 插件示例 (plugin.mjs)</span>
+                    </span>
+                    <button class="code-copy-btn" type="button">Copy</button>
+                  </div>
+                  <pre><code data-lang="javascript">#!/usr/bin/env node
+import readline from 'node:readline';
+
+const emit = (obj) =&gt; process.stdout.write(JSON.stringify(obj) + '\n');
+
+const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+rl.once('line', async (line) =&gt; {
+  rl.close();
+  const job = JSON.parse(line || '{}');
+  console.log(`[Node Plugin] Running ${job.event_title} (target=${job.params?.target || 'default'})`);
+
+  emit({ progress: 0.5 });
+  await new Promise((r) =&gt; setTimeout(r, 400));
+  emit({
+    complete: 1,
+    code: 0,
+    description: 'Node.js task succeeded',
+    perf: { total: 0.41 },
+    chain_data: { ok: true, job_id: job.id }
+  });
+});</code></pre>
+                </div>
+
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="code-head-meta">
+                      <span class="code-lang">Go</span>
+                      <span class="code-title">Go 编译型插件示例 (main.go)</span>
+                    </span>
+                    <button class="code-copy-btn" type="button">Copy</button>
+                  </div>
+                  <pre><code data-lang="go">package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"os"
+)
+
+func main() {
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
+
+	var job struct {
+		ID     string         `json:"id"`
+		Params map[string]any `json:"params"`
+	}
+	if scanner.Scan() {
+		_ = json.Unmarshal(scanner.Bytes(), &amp;job)
+	}
+
+	fmt.Printf("Processing job %s\n", job.ID)
+	enc := json.NewEncoder(os.Stdout)
+	_ = enc.Encode(map[string]any{"progress": 0.5})
+	_ = enc.Encode(map[string]any{
+		"complete":    1,
+		"code":        0,
+		"description": "Go plugin finished",
+		"perf":        map[string]float64{"total": 0.12},
+	})
+}</code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div data-lang-block="en" hidden>
+              <p>Cronicle Go implements a <code>pixl-json-stream</code>-compatible external plugin contract: <strong>the scheduler writes one full Job JSON line to <code>stdin</code>, and your plugin emits plain log lines or JSON Lines control messages to <code>stdout</code></strong>. Any language capable of reading stdin and writing stdout works.</p>
+
+              <h3 class="doc-subhead">Step 1: Register Plugin &amp; Command Resolution</h3>
+              <p>Go to <strong>Admin → Plugins → Add Plugin</strong>, set a title, <code>command</code>, optional <code>cwd</code>, and UI parameter definitions (<code>params</code>).</p>
+              <ul class="doc-list">
+                <li><strong>Automatic Command Resolution</strong>: Specify either a full command (e.g., <code>python3 /opt/plugins/sync.py --mode fast</code>) or a <strong>direct script path</strong> (even with spaces). The runner resolves executors in order:
+                  <br>① Windows extensions: <code>.exe</code>/<code>.com</code> directly, <code>.bat</code>/<code>.cmd</code> via <code>cmd /c</code>, <code>.ps1</code> via <code>powershell -NoProfile -ExecutionPolicy Bypass -File</code>;
+                  <br>② Executable files (<code>chmod +x</code>) on Unix;
+                  <br>③ First-line Shebang (<code>#!/usr/bin/env python3</code>, falling back from <code>python3</code> to <code>python</code> on Windows if needed);
+                  <br>④ Extension fallback: <code>.py</code> → <code>python3/python</code>, <code>.js/.mjs/.cjs</code> → <code>node</code>, <code>.sh</code> → <code>bash</code>, <code>.rb</code> → <code>ruby</code>, <code>.pl</code> → <code>perl</code>, <code>.php</code> → <code>php</code>.</li>
+              </ul>
+              <div class="doc-callout doc-callout-warn">
+                <strong>Security Restriction</strong>: Quoted arguments are supported, but <strong>shell pipes and redirects (<code>|</code>, <code>&gt;</code>, <code>&lt;</code>, <code>;</code>, <code>&amp;</code>) are strictly rejected</strong> in external plugin commands. Put pipelines inside a script file or use the built-in <code>Shell Script</code> plugin.
+              </div>
+
+              <h3 class="doc-subhead">Step 2: Define Parameter Controls (<code>params</code>)</h3>
+              <div class="doc-table-wrap">
+                <table class="doc-table">
+                  <thead><tr><th><code>type</code></th><th>UI Control</th><th>Extra Fields</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>text</code></td><td>Single-line input</td><td><code>value</code> (default), <code>size</code> (1–40)</td></tr>
+                    <tr><td><code>textarea</code></td><td>Multi-line editor (SQL, scripts, JSON)</td><td><code>value</code> (default text), <code>rows</code> (1–50)</td></tr>
+                    <tr><td><code>checkbox</code></td><td>Boolean toggle (<code>0</code> / <code>1</code>)</td><td><code>value</code> (<code>0</code> unchecked / <code>1</code> checked)</td></tr>
+                    <tr><td><code>select</code></td><td>Dropdown select</td><td><code>items</code> (option list), <code>value</code> (default item)</td></tr>
+                    <tr><td><code>hidden</code></td><td>Hidden fixed parameter</td><td><code>value</code> (static value)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <h3 class="doc-subhead">Step 3: Read Input (<code>stdin</code> Job JSON &amp; Environment)</h3>
+              <ul class="doc-list">
+                <li><strong>Environment Variables</strong>: <code>CRONICLE=1.0</code>, <code>JOB_ID</code>, <code>JOB_NOW</code>, <code>JOB_LOG_FILE</code>, <code>EVENT_ID</code>, <code>EVENT_TITLE</code>, and <code>JOB_PARAM_&lt;KEY&gt;</code> (uppercase with spaces replaced by underscores).</li>
+                <li><strong><code>stdin</code> Payload</strong>: One line of JSON containing <code>id</code>, <code>event</code>, <code>event_title</code>, <code>params</code>, <code>chain_data</code>, <code>chain_params</code>, <code>chain_code</code>, <code>chain_description</code>, <code>now</code>, <code>cwd</code>, and <code>hostname</code>, followed by EOF.</li>
+              </ul>
+
+              <h3 class="doc-subhead">Step 4: Output Protocol (<code>stdout</code> JSON Lines &amp; Exit Status)</h3>
+              <p>Any non-JSON stdout line and all <code>stderr</code> lines are decoded (UTF-8 / GB18030), ANSI-stripped, and streamed to the job log. Lines trimmed to <code>{...}</code> that parse as JSON trigger live updates (always flush stdout after printing):</p>
+              <div class="doc-table-wrap">
+                <table class="doc-table">
+                  <thead><tr><th>JSON Field</th><th>Type</th><th>Behavior</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>progress</code></td><td><code>number</code> (<code>0.0–1.0</code>)</td><td>Updates the live job progress bar.</td></tr>
+                    <tr><td><code>complete</code></td><td><code>1</code> or <code>true</code></td><td>Marks completion update alongside <code>code</code>/<code>description</code>.</td></tr>
+                    <tr><td><code>code</code></td><td><code>int</code></td><td><code>0</code> = success, non-zero = failure. When emitted via JSON, the last JSON <code>code</code> overrides the process exit code.</td></tr>
+                    <tr><td><code>description</code></td><td><code>string</code></td><td>Summary or error message shown in history and notifications.</td></tr>
+                    <tr><td><code>perf</code></td><td><code>object</code></td><td>Timing breakdown (e.g., <code>{"total": 3.2, "db": 1.1}</code>) rendered as an ECharts breakdown chart.</td></tr>
+                    <tr><td><code>table</code></td><td><code>object</code></td><td>Structured table: <code>{"title", "header": [...], "rows": [[...]], "caption"}</code>.</td></tr>
+                    <tr><td><code>html</code></td><td><code>object</code></td><td>Custom HTML report: <code>{"title", "content", "caption"}</code>.</td></tr>
+                    <tr><td><code>chain</code> / <code>chain_error</code></td><td><code>string</code></td><td>Dynamically override downstream success/error event IDs.</td></tr>
+                    <tr><td><code>chain_data</code> / <code>chain_params</code></td><td><code>object</code></td><td>Pass structured data or parameter overrides to downstream chained events.</td></tr>
+                    <tr><td><code>notify_success</code> / <code>notify_fail</code></td><td><code>string</code></td><td>Override notification email recipients for this run.</td></tr>
+                    <tr><td><code>label</code></td><td><code>string</code></td><td>Attach a custom badge label to the job record.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <h3 class="doc-subhead">Step 5: Complete Multi-Language Examples</h3>
+              <div class="code-stack">
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="code-head-meta">
+                      <span class="code-lang">Python</span>
+                      <span class="code-title">Python 3 Plugin Example (sync_orders.py)</span>
+                    </span>
+                    <button class="code-copy-btn" type="button">Copy</button>
+                  </div>
+                  <pre><code data-lang="python">#!/usr/bin/env python3
+import json
+import sys
+import time
+
+
+def emit(payload: dict):
+    print(json.dumps(payload, ensure_ascii=False), flush=True)
+
+
+def main():
+    raw = sys.stdin.readline()
+    job = json.loads(raw) if raw.strip() else {}
+    params = job.get("params", {})
+    chain_data = job.get("chain_data", {})
+
+    env = params.get("env", "prod")
+    print(f"[INFO] Start sync job={job.get('id')} env={env} prev_batch={chain_data.get('batch_id')}", flush=True)
+
+    start = time.time()
+    try:
+        for step, ratio in [("fetch", 0.35), ("transform", 0.70), ("commit", 1.0)]:
+            time.sleep(0.3)
+            print(f"[INFO] Stage {step} done", flush=True)
+            emit({"progress": ratio})
+
+        elapsed = round(time.time() - start, 3)
+        emit({
+            "complete": 1,
+            "code": 0,
+            "description": f"Synced 1280 orders to {env}",
+            "label": env.upper(),
+            "perf": {"total": elapsed, "fetch": 0.3, "transform": 0.3, "commit": 0.3},
+            "table": {
+                "title": "Sync Summary",
+                "header": ["Target", "Inserted", "Updated", "Skipped"],
+                "rows": [[env, 420, 860, 12]],
+                "caption": "Generated by sync_orders.py"
+            },
+            "html": {
+                "title": "Execution Note",
+                "content": f"&lt;p&gt;Batch &lt;strong&gt;{job.get('id')}&lt;/strong&gt; finished cleanly.&lt;/p&gt;"
+            },
+            "chain_data": {"batch_id": job.get("id"), "rows": 1280}
+        })
+    except Exception as exc:
+        emit({"complete": 1, "code": 1, "description": f"Sync failed: {exc}"})
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+                </div>
+
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="code-head-meta">
+                      <span class="code-lang">JavaScript</span>
+                      <span class="code-title">Node.js Plugin Example (plugin.mjs)</span>
+                    </span>
+                    <button class="code-copy-btn" type="button">Copy</button>
+                  </div>
+                  <pre><code data-lang="javascript">#!/usr/bin/env node
+import readline from 'node:readline';
+
+const emit = (obj) =&gt; process.stdout.write(JSON.stringify(obj) + '\n');
+
+const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+rl.once('line', async (line) =&gt; {
+  rl.close();
+  const job = JSON.parse(line || '{}');
+  console.log(`[Node Plugin] Running ${job.event_title} (target=${job.params?.target || 'default'})`);
+
+  emit({ progress: 0.5 });
+  await new Promise((r) =&gt; setTimeout(r, 400));
+  emit({
+    complete: 1,
+    code: 0,
+    description: 'Node.js task succeeded',
+    perf: { total: 0.41 },
+    chain_data: { ok: true, job_id: job.id }
+  });
+});</code></pre>
+                </div>
+
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="code-head-meta">
+                      <span class="code-lang">Go</span>
+                      <span class="code-title">Go Compiled Plugin Example (main.go)</span>
+                    </span>
+                    <button class="code-copy-btn" type="button">Copy</button>
+                  </div>
+                  <pre><code data-lang="go">package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"os"
+)
+
+func main() {
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
+
+	var job struct {
+		ID     string         `json:"id"`
+		Params map[string]any `json:"params"`
+	}
+	if scanner.Scan() {
+		_ = json.Unmarshal(scanner.Bytes(), &amp;job)
+	}
+
+	fmt.Printf("Processing job %s\n", job.ID)
+	enc := json.NewEncoder(os.Stdout)
+	_ = enc.Encode(map[string]any{"progress": 0.5})
+	_ = enc.Encode(map[string]any{
+		"complete":    1,
+		"code":        0,
+		"description": "Go plugin finished",
+		"perf":        map[string]float64{"total": 0.12},
+	})
+}</code></pre>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 10. API & WS -->
           <section id="api" class="doc-block">
             <h2 data-i18n="docsPage.navApi">REST API 与 WebSocket</h2>
-            <p data-lang-block="zh-CN">支持 Session Cookie（<code>cronicle_session</code>）、<code>Authorization: Bearer</code>、<code>X-Session-ID</code> 以及 <code>X-API-Key</code>（或 query 参数 <code>api_key</code>）。管理员接口强制要求管理员登录会话，API 密钥无法拥有管理员权限，且实时取所属用户的权限交集。</p>
-            <p data-lang-block="en" hidden>Supports Session Cookie (<code>cronicle_session</code>), <code>Authorization: Bearer</code>, <code>X-Session-ID</code>, and <code>X-API-Key</code> (or <code>api_key</code> query param). Admin endpoints require an active admin login session; API keys can never hold admin privileges and are intersected with their owner's live privileges.</p>
+            <p data-lang-block="zh-CN">支持 Session Cookie（<code>cronicle_session</code>）、<code>Authorization: Bearer</code>、<code>X-Session-ID</code> 以及 <code>X-API-Key</code>（或 query 参数 <code>api_key</code>）。管理员接口强制要求管理员登录会话，API 密钥无法拥有管理员权限，且实时取所属用户的权限交集。Web 控制台内置交互式 API 文档页面（<code>/#/api-docs</code>）。</p>
+            <p data-lang-block="en" hidden>Supports Session Cookie (<code>cronicle_session</code>), <code>Authorization: Bearer</code>, <code>X-Session-ID</code>, and <code>X-API-Key</code> (or <code>api_key</code> query param). Admin endpoints require an active admin login session; API keys can never hold admin privileges and are intersected with their owner's live privileges. Built-in interactive docs are available at <code>/#/api-docs</code>.</p>
             <div class="code-card">
               <div class="code-head">
-                <span class="code-title">/api/v1/* &amp; /ws</span>
+                <span class="code-head-meta">
+                  <span class="code-lang">HTTP</span>
+                  <span class="code-title">/api/v1/* &amp; /ws</span>
+                </span>
                 <button class="code-copy-btn" type="button">Copy</button>
               </div>
-              <pre><code>GET  /api/v1/health                  GET  /api/v1/app/config
+              <pre><code data-lang="http"># Health &amp; Auth
+GET  /api/v1/health                  GET  /api/v1/app/config
 POST /api/v1/auth/login              POST /api/v1/auth/logout
 GET  /api/v1/auth/me                 PUT  /api/v1/account
+
+# Personal API Keys &amp; Admin Resources (Users / Categories / Plugins)
 GET/POST/PUT/DELETE /api/v1/api-keys
-GET/POST/PUT/DELETE /api/v1/events   POST /api/v1/events/{id}/run
-POST /api/v1/events/{id}/flush-queue POST /api/v1/crontab/parse
-GET  /api/v1/jobs/active             GET  /api/v1/jobs/history
-GET/PUT/DELETE /api/v1/jobs/{id}     POST /api/v1/jobs/{id}/abort
-GET  /api/v1/jobs/{id}/log           GET  /ws (Native WebSocket)</code></pre>
+GET/POST/PUT/DELETE /api/v1/users        (admin session only)
+GET/POST/PUT/DELETE /api/v1/categories   (write: admin session only)
+GET/POST/PUT/DELETE /api/v1/plugins      (write: admin session only)
+
+# Events, Scheduling &amp; Jobs
+GET/POST/PUT/DELETE /api/v1/events       POST /api/v1/events/{id}/run
+POST /api/v1/events/{id}/flush-queue     GET  /api/v1/events/{id}/history
+POST /api/v1/crontab/parse
+GET  /api/v1/jobs/active                 GET  /api/v1/jobs/history
+GET/PUT/DELETE /api/v1/jobs/{id}         POST /api/v1/jobs/{id}/abort
+GET  /api/v1/jobs/{id}/log
+
+# System State &amp; Real-time WebSocket
+GET/PUT /api/v1/system/state             GET /api/v1/system/status
+GET  /api/v1/system/activity             GET /ws (Native WebSocket)</code></pre>
             </div>
           </section>
 
-          <!-- ADRs -->
+          <!-- 11. ADRs -->
           <section id="adr" class="doc-block">
             <h2 data-i18n="docsPage.navAdr">架构决策记录 (ADR)</h2>
             <div class="adr-grid" data-lang-block="zh-CN">
@@ -220,20 +865,65 @@ GET  /api/v1/jobs/{id}/log           GET  /ws (Native WebSocket)</code></pre>
             </div>
           </section>
 
-          <!-- Glossary -->
+          <!-- 12. Third-Party Notices -->
+          <section id="third-party" class="doc-block">
+            <h2 data-i18n="docsPage.navThirdParty">第三方依赖声明</h2>
+            <div data-lang-block="zh-CN">
+              <p>Cronicle Go 的设计与核心心智模型灵感源自经典开源项目 <a class="text-link" href="https://github.com/jhuckaby/Cronicle" target="_blank" rel="noopener noreferrer">jhuckaby/Cronicle</a>（MIT License）。本项目由 Go + Vue 3 从零重构，所用核心开源依赖如下：</p>
+              <div class="doc-table-wrap">
+                <table class="doc-table">
+                  <thead><tr><th>组件 / 模块</th><th>用途</th><th>协议</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>github.com/ncruces/go-sqlite3</code></td><td>纯 Go + WASM 嵌入式 SQLite 驱动（零 CGO）</td><td>MIT</td></tr>
+                    <tr><td><code>github.com/gorilla/websocket</code></td><td>服务端原生 WebSocket 实时推流</td><td>BSD-2-Clause</td></tr>
+                    <tr><td><code>github.com/shirou/gopsutil/v4</code></td><td>跨平台主机与子进程树 CPU / 内存资源采集</td><td>BSD-3-Clause</td></tr>
+                    <tr><td><code>golang.org/x/crypto</code> &amp; <code>golang.org/x/text</code></td><td>密码哈希与 Windows GB18030→UTF-8 编码转换</td><td>BSD-3-Clause</td></tr>
+                    <tr><td><code>gopkg.in/yaml.v3</code></td><td><code>cronicle.yaml</code> 配置文件解析与持久化</td><td>MIT / Apache-2.0</td></tr>
+                    <tr><td><code>vue</code> / <code>pinia</code> / <code>vue-router</code> / <code>vue-i18n</code></td><td>内嵌单页控制台核心前端框架与双语状态管理</td><td>MIT</td></tr>
+                    <tr><td><code>element-plus</code> &amp; <code>@element-plus/icons-vue</code></td><td>控制台 UI 组件库与图标集</td><td>MIT</td></tr>
+                    <tr><td><code>echarts</code> &amp; <code>axios</code></td><td>作业性能/资源趋势可视化图表与 HTTP 客户端</td><td>Apache-2.0 / MIT</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div data-lang-block="en" hidden>
+              <p>Cronicle Go is inspired by <a class="text-link" href="https://github.com/jhuckaby/Cronicle" target="_blank" rel="noopener noreferrer">jhuckaby/Cronicle</a> (MIT License) and rewritten from scratch in Go + Vue 3. Key open-source dependencies include:</p>
+              <div class="doc-table-wrap">
+                <table class="doc-table">
+                  <thead><tr><th>Package / Module</th><th>Purpose</th><th>License</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>github.com/ncruces/go-sqlite3</code></td><td>Pure-Go WASM embedded SQLite driver (no CGO)</td><td>MIT</td></tr>
+                    <tr><td><code>github.com/gorilla/websocket</code></td><td>Native WebSocket real-time streaming</td><td>BSD-2-Clause</td></tr>
+                    <tr><td><code>github.com/shirou/gopsutil/v4</code></td><td>Cross-platform host &amp; process-tree CPU/memory telemetry</td><td>BSD-3-Clause</td></tr>
+                    <tr><td><code>golang.org/x/crypto</code> &amp; <code>golang.org/x/text</code></td><td>Password hashing and GB18030→UTF-8 transcoding</td><td>BSD-3-Clause</td></tr>
+                    <tr><td><code>gopkg.in/yaml.v3</code></td><td><code>cronicle.yaml</code> parsing and persistence</td><td>MIT / Apache-2.0</td></tr>
+                    <tr><td><code>vue</code> / <code>pinia</code> / <code>vue-router</code> / <code>vue-i18n</code></td><td>Embedded SPA framework, state store, routing, and i18n</td><td>MIT</td></tr>
+                    <tr><td><code>element-plus</code> &amp; <code>@element-plus/icons-vue</code></td><td>Web console UI components and icons</td><td>MIT</td></tr>
+                    <tr><td><code>echarts</code> &amp; <code>axios</code></td><td>Performance/telemetry charts and HTTP client</td><td>Apache-2.0 / MIT</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 13. Glossary -->
           <section id="glossary" class="doc-block">
             <h2 data-i18n="docsPage.navGlossary">领域词汇表</h2>
             <div class="adr-grid" data-lang-block="zh-CN">
-              <article class="adr-card"><h3>Event（事件）</h3><p>带有 Timing 时间规则、分类归属、插件引用与执行限制的可调度任务模板。</p></article>
-              <article class="adr-card"><h3>Job（作业）</h3><p>Event 的单次运行实例，拥有独立的执行状态、运行时指标、控制台输出与结果。</p></article>
-              <article class="adr-card"><h3>Catch Up &amp; Time Machine</h3><p>停机或禁用期间错过的到期调度按序补跑（Catch Up），或重置事件基准时钟重放调度（Time Machine）。</p></article>
-              <article class="adr-card"><h3>Detached Job &amp; Chain Reaction</h3><p>独立于主调度进程保活运行的分离作业，以及前置作业成功/失败后自动触发下游的链式编排。</p></article>
+              <article class="adr-card"><h3>Event（事件）</h3><p>带有 Timing 时间规则、分类归属、插件引用与并发/资源限制的可调度任务模板；<code>timing: null</code> 表示按需执行。</p></article>
+              <article class="adr-card"><h3>Job（作业）</h3><p>Event 的单次运行实例，拥有独立的执行状态、PID、进程树 CPU/内存指标、控制台输出与 <code>perf/table/html</code> 报告。</p></article>
+              <article class="adr-card"><h3>Catch Up &amp; Time Machine</h3><p>停机或禁用期间错过的到期调度按序补跑（Catch Up），或重置事件基准游标时钟重放调度（Time Machine）。</p></article>
+              <article class="adr-card"><h3>Detached Job &amp; Chain Reaction</h3><p>通过 <code>cronicle __runner</code> 在独立进程组保活运行的分离作业，以及前置作业成功/失败后自动触发下游的链式编排。</p></article>
+              <article class="adr-card"><h3>Category（分类）</h3><p>用于组织事件的逻辑分组，可统一配置默认分类并发上限（<code>max_children</code>）、资源限额与通知策略，并支持按用户做 RBAC 分类隔离。</p></article>
+              <article class="adr-card"><h3>Plugin（插件）</h3><p>实际承载作业执行逻辑的执行器，分为只读原生内置插件（<code>builtin:*</code>）与遵循 <code>stdin/stdout</code> JSON Lines 协议的外部插件。</p></article>
             </div>
             <div class="adr-grid" data-lang-block="en" hidden>
-              <article class="adr-card"><h3>Event</h3><p>A schedulable task template carrying Timing rules, category membership, plugin reference, and execution limits.</p></article>
-              <article class="adr-card"><h3>Job</h3><p>A single execution instance of an Event with its own runtime metrics, console output, and outcome.</p></article>
+              <article class="adr-card"><h3>Event</h3><p>A schedulable task template carrying Timing rules, category membership, plugin reference, and resource limits; <code>timing: null</code> means On-Demand.</p></article>
+              <article class="adr-card"><h3>Job</h3><p>A single execution instance of an Event with its own PID, process-tree CPU/memory metrics, console log, and <code>perf/table/html</code> reports.</p></article>
               <article class="adr-card"><h3>Catch Up &amp; Time Machine</h3><p>Catch Up backfills missed minutes after downtime; Time Machine resets an event's scheduler cursor to any timestamp.</p></article>
-              <article class="adr-card"><h3>Detached Job &amp; Chain Reaction</h3><p>Detached jobs survive server restarts via <code>__runner</code>; Chain Reaction triggers downstream events on success or error.</p></article>
+              <article class="adr-card"><h3>Detached Job &amp; Chain Reaction</h3><p>Detached jobs survive server restarts via <code>__runner</code>; Chain Reaction triggers downstream events on success or error with <code>chain_data</code>.</p></article>
+              <article class="adr-card"><h3>Category</h3><p>Logical grouping for events that provides shared <code>max_children</code>, resource limits, alert defaults, and per-user RBAC isolation.</p></article>
+              <article class="adr-card"><h3>Plugin</h3><p>The executor behind each job—either a read-only native Go built-in (<code>builtin:*</code>) or an external executable/script using the JSON Lines protocol.</p></article>
             </div>
           </section>
         </div>
@@ -262,6 +952,10 @@ GET  /api/v1/jobs/{id}/log           GET  /ws (Native WebSocket)</code></pre>
         <div class="footer-col">
           <h4 data-i18n="footer.colProject">页面导航</h4>
           <ul id="footer-links-project"></ul>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="footer.colOpenSource">开源项目</h4>
+          <ul id="footer-links-opensource"></ul>
         </div>
       </div>
       <div class="footer-bottom">
