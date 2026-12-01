@@ -1,11 +1,45 @@
 # ===== 运行时数据与本地配置（含 secret_key，禁止入库）=====
 cronicle.yaml
 cronicle.yml
+cronicle.*.yaml
+cronicle.*.yml
+!cronicle.example.yaml
 config.json
+*.local.yaml
+*.local.yml
+*.local.json
 /data/
 /logs/
 /queue/
 /dev_data/
+
+# SQLite 数据库及 WAL/事务文件（防止自定义 db_path 时入库）
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite*-wal
+*.sqlite*-shm
+*.sqlite*-journal
+
+# TLS 证书与私钥
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+/certs/
+/ssl/
+
+# 环境变量与 Wrangler 本地调试产物
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
 
 # ===== 构建产物 =====
 dist/
