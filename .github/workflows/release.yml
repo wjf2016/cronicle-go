@@ -63,19 +63,23 @@ jobs:
         run: go test ./...
 
       - name: Cross-compile Windows and Linux binaries
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         shell: bash
         run: |
           rm -rf dist
           mkdir -p dist
+          APP_VERSION="${RELEASE_TAG#v}"
+          LDFLAGS="-s -w -X cronicle-go/internal/server.AppVersion=${APP_VERSION}"
 
-          echo "==> Building Windows amd64..."
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "dist/cronicle-windows-amd64.exe" ./cmd/cronicle
+          echo "==> Building Windows amd64 (${APP_VERSION})..."
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="${LDFLAGS}" -o "dist/cronicle-windows-amd64.exe" ./cmd/cronicle
 
-          echo "==> Building Linux amd64..."
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "dist/cronicle-linux-amd64" ./cmd/cronicle
+          echo "==> Building Linux amd64 (${APP_VERSION})..."
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="${LDFLAGS}" -o "dist/cronicle-linux-amd64" ./cmd/cronicle
 
-          echo "==> Building Linux arm64..."
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o "dist/cronicle-linux-arm64" ./cmd/cronicle
+          echo "==> Building Linux arm64 (${APP_VERSION})..."
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="${LDFLAGS}" -o "dist/cronicle-linux-arm64" ./cmd/cronicle
 
           (cd dist && sha256sum cronicle-* > SHA256SUMS.txt)
           ls -lh dist/

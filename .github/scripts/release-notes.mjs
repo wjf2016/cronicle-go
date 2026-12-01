@@ -18,18 +18,26 @@ function tagExists(tag) {
   return runGit(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`]) !== '';
 }
 
-function getPreviousTag(targetRef) {
-  const prev = runGit(['describe', '--tags', '--abbrev=0', `${targetRef}^`]);
+function getPreviousTag(targetRef, currentTag) {
+  const prev = runGit(['describe', '--tags', '--match', 'v*', '--abbrev=0', `${targetRef}^`]);
+  if (!prev || prev === currentTag) return '';
   return prev;
+}
+
+function normalizeText(s) {
+  return String(s || '')
+    .replace(/\r\n/g, '\n')
+    .trim();
 }
 
 function getTagAnnotation(tag) {
   if (!tagExists(tag)) return '';
-  const msg = runGit(['for-each-ref', `refs/tags/${tag}`, '--format=%(contents)']);
+  const msg = normalizeText(runGit(['for-each-ref', `refs/tags/${tag}`, '--format=%(contents)']));
   if (!msg) return '';
-  const headSubject = runGit(['log', '-1', '--pretty=format:%s', tag]);
-  if (msg.trim() === headSubject.trim()) return '';
-  return msg.trim();
+  const headSubject = normalizeText(runGit(['log', '-1', '--pretty=format:%s', tag]));
+  const headBody = normalizeText(runGit(['log', '-1', '--pretty=format:%B', tag]));
+  if (msg === headSubject || msg === headBody) return '';
+  return msg;
 }
 
 function parseCommits(rangeSpec) {
@@ -192,6 +200,12 @@ function buildSection(lang, ctx) {
     }
 
     sections.push(`### What's Changed`);
+    const hasNonAsciiCommit = Object.values(ctx.groups).some((arr) =>
+      arr.some((c) => /[^\x00-\x7F]/.test(c.desc))
+    );
+    if (hasNonAsciiCommit) {
+      sections.push(`> Note: Commit descriptions below preserve the original repository commit messages.`);
+    }
     const defs = [
       ['feat', '✨ Features'],
       ['fix', '🐛 Bug Fixes'],
@@ -243,7 +257,7 @@ function main() {
   const outFile = process.env.RELEASE_NOTES_FILE || 'release-notes.md';
 
   const targetRef = tagExists(tag) ? tag : 'HEAD';
-  const prevTag = getPreviousTag(targetRef);
+  const prevTag = getPreviousTag(targetRef, tag);
   const rangeSpec = prevTag ? `${prevTag}..${targetRef}` : targetRef;
   const commits = parseCommits(rangeSpec);
   const groups = groupCommits(commits);

@@ -17,7 +17,8 @@ import (
 	"cronicle-go/internal/storage"
 )
 
-const AppVersion = "1.0.0-go"
+// AppVersion 可在发布构建时通过 -ldflags "-X cronicle-go/internal/server.AppVersion=..." 注入
+var AppVersion = "1.0.0-go"
 
 // Server 封装 HTTP/HTTPS 服务端、REST API 路由、WebSocket 与内嵌前端静态资源托管
 type Server struct {
