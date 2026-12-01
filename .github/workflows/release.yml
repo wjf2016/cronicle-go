@@ -1,0 +1,102 @@
+name: Build and Release Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release metadata
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          if [[ "${TAG}" =~ -(alpha|beta|rc) ]]; then
+            echo "prerelease=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "prerelease=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "frontend/package-lock.json"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: "go.mod"
+
+      - name: Build and typecheck frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Run Go tests
+        run: go test ./...
+
+      - name: Cross-compile Windows and Linux binaries
+        shell: bash
+        run: |
+          rm -rf dist
+          mkdir -p dist
+
+          echo "==> Building Windows amd64..."
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "dist/cronicle-windows-amd64.exe" ./cmd/cronicle
+
+          echo "==> Building Linux amd64..."
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "dist/cronicle-linux-amd64" ./cmd/cronicle
+
+          echo "==> Building Linux arm64..."
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o "dist/cronicle-linux-arm64" ./cmd/cronicle
+
+          (cd dist && sha256sum cronicle-* > SHA256SUMS.txt)
+          ls -lh dist/
+
+      - name: Generate bilingual release notes
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          DIST_DIR: dist
+          RELEASE_NOTES_FILE: release-notes.md
+        run: node .github/scripts/release-notes.mjs
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Cronicle Go ${{ steps.meta.outputs.tag }}
+          body_path: release-notes.md
+          prerelease: ${{ steps.meta.outputs.prerelease }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/cronicle-windows-amd64.exe
+            dist/cronicle-linux-amd64
+            dist/cronicle-linux-arm64
+            dist/SHA256SUMS.txt
