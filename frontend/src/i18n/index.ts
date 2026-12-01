@@ -684,9 +684,29 @@ const messages = {
   },
 };
 
+export type AppLocale = 'zh-CN' | 'en';
+
+export function detectInitialLocale(): AppLocale {
+  try {
+    const saved = localStorage.getItem('cronicle_locale');
+    if (saved === 'en' || saved === 'zh-CN') {
+      return saved;
+    }
+  } catch {
+    // ignore storage access errors
+  }
+  const navLang = typeof navigator !== 'undefined' && navigator.language ? navigator.language.toLowerCase() : '';
+  return navLang.startsWith('zh') ? 'zh-CN' : 'en';
+}
+
+const initialLocale = detectInitialLocale();
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = initialLocale;
+}
+
 export const i18n = createI18n({
   legacy: false,
-  locale: localStorage.getItem('cronicle_locale') || 'zh-CN',
+  locale: initialLocale,
   fallbackLocale: 'en',
   messages,
 });

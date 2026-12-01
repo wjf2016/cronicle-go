@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { api } from '../api/client';
+import { detectInitialLocale, type AppLocale } from '../i18n';
 import type {
   AppConfig,
   BootstrapPayload,
@@ -32,7 +33,7 @@ interface AppState {
   logSubscribers: Record<string, Set<(chunk: string) => void>>;
   lastCompletedJob: { id: string; seq: number } | null;
   eventCopyDraft: Partial<EventItem> | null;
-  locale: 'zh-CN' | 'en';
+  locale: AppLocale;
   theme: 'light' | 'dark' | 'auto';
 }
 
@@ -74,7 +75,7 @@ export const useAppStore = defineStore('app', {
     logSubscribers: {},
     lastCompletedJob: null,
     eventCopyDraft: null,
-    locale: (localStorage.getItem('cronicle_locale') as 'zh-CN' | 'en') || 'zh-CN',
+    locale: detectInitialLocale(),
     theme: (localStorage.getItem('cronicle_theme') as 'light' | 'dark' | 'auto') || 'auto',
   }),
 
