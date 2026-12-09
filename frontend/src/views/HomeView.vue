@@ -1,38 +1,40 @@
 <template>
   <div>
     <!-- 运行概览卡片 -->
-    <div class="cr-stats-grid">
-      <div class="cr-stat-box">
-        <div class="cr-stat-label">{{ t('home.totalEvents') }}</div>
-        <div class="cr-stat-value">{{ enabledEventCount }} / {{ store.schedule.length }}</div>
-      </div>
-      <div class="cr-stat-box">
-        <div class="cr-stat-label">{{ t('home.jobsCompletedToday') }}</div>
-        <div class="cr-stat-value">{{ stats.jobs_completed }}</div>
-      </div>
-      <div class="cr-stat-box">
-        <div class="cr-stat-label">{{ t('home.jobsFailedToday') }}</div>
-        <div class="cr-stat-value">{{ stats.jobs_failed }}</div>
-      </div>
-      <div class="cr-stat-box">
-        <div class="cr-stat-label">{{ t('home.successRate') }}</div>
-        <div class="cr-stat-value">{{ successRateText }}</div>
-      </div>
-      <div class="cr-stat-box">
-        <div class="cr-stat-label">{{ t('home.cpuUsage') }}</div>
-        <div class="cr-stat-value">{{ totalCpu.toFixed(1) }}%</div>
-      </div>
-      <div class="cr-stat-box">
-        <div class="cr-stat-label">{{ t('home.memUsage') }}</div>
-        <div class="cr-stat-value">{{ formatBytes(totalMem) }}</div>
-      </div>
-      <div class="cr-stat-box">
-        <div class="cr-stat-label">{{ t('home.uptime') }}</div>
-        <div class="cr-stat-value">{{ formatDuration(store.systemMetrics.uptime) }}</div>
-      </div>
-      <div class="cr-stat-box">
-        <div class="cr-stat-label">{{ t('home.totalCategories') }} / {{ t('home.totalPlugins') }}</div>
-        <div class="cr-stat-value">{{ store.categories.length }} / {{ store.plugins.length }}</div>
+    <div class="cr-stats-wrap">
+      <div class="cr-stats-grid cr-stats-grid--overview">
+        <div class="cr-stat-box">
+          <div class="cr-stat-label">{{ t('home.totalEvents') }}</div>
+          <div class="cr-stat-value">{{ enabledEventCount }} / {{ store.schedule.length }}</div>
+        </div>
+        <div class="cr-stat-box">
+          <div class="cr-stat-label">{{ t('home.jobsCompletedToday') }}</div>
+          <div class="cr-stat-value">{{ stats.jobs_completed }}</div>
+        </div>
+        <div class="cr-stat-box">
+          <div class="cr-stat-label">{{ t('home.jobsFailedToday') }}</div>
+          <div class="cr-stat-value">{{ stats.jobs_failed }}</div>
+        </div>
+        <div class="cr-stat-box">
+          <div class="cr-stat-label">{{ t('home.successRate') }}</div>
+          <div class="cr-stat-value">{{ successRateText }}</div>
+        </div>
+        <div class="cr-stat-box">
+          <div class="cr-stat-label">{{ t('home.cpuUsage') }}</div>
+          <div class="cr-stat-value">{{ totalCpu.toFixed(1) }}%</div>
+        </div>
+        <div class="cr-stat-box">
+          <div class="cr-stat-label">{{ t('home.memUsage') }}</div>
+          <div class="cr-stat-value">{{ formatBytes(totalMem) }}</div>
+        </div>
+        <div class="cr-stat-box">
+          <div class="cr-stat-label">{{ t('home.uptime') }}</div>
+          <div class="cr-stat-value">{{ formatDuration(store.systemMetrics.uptime) }}</div>
+        </div>
+        <div class="cr-stat-box">
+          <div class="cr-stat-label">{{ t('home.totalCategories') }} / {{ t('home.totalPlugins') }}</div>
+          <div class="cr-stat-value">{{ store.categories.length }} / {{ store.plugins.length }}</div>
+        </div>
       </div>
     </div>
 
